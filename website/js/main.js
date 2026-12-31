@@ -1,7 +1,7 @@
 /* Hazir website. No build step, no trackers. */
 
 /* CONTACT FORM: paste the Web3Forms access key between the quotes. */
-const WEB3FORMS_KEY = '';
+const WEB3FORMS_KEY = '9bf3400b-f455-4e05-b7b4-d2e9e9f10606';
 
 document.documentElement.classList.add('js');
 const $ = (s, el = document) => el.querySelector(s);
