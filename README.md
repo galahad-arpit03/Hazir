@@ -571,6 +571,7 @@ If something must be cut for an earlier launch, cut voting and meetings. Presenc
 1. Raise both `version` and `android.versionCode` in `app/app.json`.
 2. Write what changed in `.github/release-notes/v<version>.md`.
 3. Commit, push, then `git tag v<version>` and `git push origin v<version>`.
+4. When the release is out, change the version in the two download links in `website/index.html` and publish the website.
 
 GitHub then runs the tests, builds the APK and publishes it with that text. The APK uses Expo's shared test signing key. That is fine for a demo, but the Play Store and any real use need our own key.
 

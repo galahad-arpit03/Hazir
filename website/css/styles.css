@@ -120,6 +120,16 @@ p{text-wrap:pretty}
 .shots img:nth-child(2){margin-top:48px}
 .shots--one{grid-template-columns:1fr}.shots--one img{border-radius:16px}
 
+/* download */
+.get{scroll-margin-top:-16px;background:var(--lamp);color:var(--night);padding-block:clamp(56px,7vw,96px)}
+.get__in{display:grid;grid-template-columns:1fr 1fr;gap:40px 72px;align-items:center}
+.get .lead{color:inherit;margin-block:20px 28px}
+.get .btn{background:var(--night)}.get .btn:hover{background:var(--dusk)}
+.get .note{margin-top:14px;font-size:16px}
+.get ol{display:grid;gap:22px}
+.get li{display:grid;gap:4px;padding-left:20px;border-left:3px solid var(--night)}
+.get :focus-visible{outline-color:var(--night)}
+
 /* everything */
 .all{display:grid;grid-template-columns:1fr 1.5fr;gap:40px 72px;align-items:start}
 .all h2{position:sticky;top:110px}
@@ -199,7 +209,7 @@ p{text-wrap:pretty}
 .text .date{color:var(--soft)}
 
 @media (max-width:900px){
-  .hero__top,.how,.panel,.all,.stage__g,.faq,.contact{grid-template-columns:1fr}
+  .hero__top,.how,.get__in,.panel,.all,.stage__g,.faq,.contact{grid-template-columns:1fr}
   .all h2{position:static}
   .never{grid-template-columns:1fr}
   .keys{grid-template-columns:repeat(6,1fr)}
