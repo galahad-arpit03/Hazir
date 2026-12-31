@@ -1,0 +1,45 @@
+# Pushing a tag such as v0.1.0 tests the app, builds the Android APK and publishes it as a GitHub release.
+# The text comes from .github/release-notes/<tag>.md
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag, app version and release text must agree
+        run: |
+          test "v$(node -p "require('./app.json').expo.version")" = "$GITHUB_REF_NAME"
+          test -f "../.github/release-notes/$GITHUB_REF_NAME.md"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run apk
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="hazir-${GITHUB_REF_NAME#v}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag \
+            --title "Hazir ${GITHUB_REF_NAME#v}" \
+            --notes-file "../.github/release-notes/$GITHUB_REF_NAME.md"
