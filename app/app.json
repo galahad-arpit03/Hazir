@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Hazir",
+    "slug": "hazir",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.hazir.app" },
+    "android": { "predictiveBackGestureEnabled": false, "package": "com.hazir.app" },
+    "web": { "output": "single", "bundler": "metro" },
+    "scheme": "hazir",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#3730A3" }]
+    ]
+  }
+}
