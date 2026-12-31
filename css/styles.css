@@ -153,6 +153,10 @@ p{text-wrap:pretty}
 .foot .brand{color:#fff}
 .foot a:not(.brand){text-underline-offset:4px;text-decoration-color:#5B9093}
 .foot p{flex-basis:100%;font-size:16px;color:var(--haze)}
+/* The name, cut by the bottom edge of the page. */
+.foot__name{padding-inline:var(--pad);max-width:calc(var(--wrap) + 2*var(--pad));margin:clamp(8px,3vw,36px) auto 0}
+.foot{overflow:hidden}
+.foot__name img{width:100%;margin-bottom:-3px}
 
 /* contact */
 .contact{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px 80px;align-items:start;padding-block:clamp(48px,7vw,96px)}
