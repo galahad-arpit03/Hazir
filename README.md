@@ -544,6 +544,15 @@ If something must be cut for an earlier launch, cut voting and meetings. Presenc
 - Location uses no more than about 3% of the battery a day on test phones.
 - A backup has actually been restored.
 
+### Website
+
+`website/` is the public site, live at https://galahad-arpit03.github.io/Hazir/. It is plain HTML, CSS and JavaScript.
+
+- Preview: `python3 -m http.server 8000 -d website`, then open http://localhost:8000
+- Contact form: uses [Web3Forms](https://web3forms.com). Put the access key in `WEB3FORMS_KEY` at the top of `website/js/main.js`
+- Demo: `node scripts/build-web.mjs` builds the app into `website/app/`. Run it after changing the app and commit the result
+- Publish: `git subtree push --prefix website origin gh-pages`. GitHub Pages serves that branch
+
 ## 19. Risks
 
 | Risk | Answer |

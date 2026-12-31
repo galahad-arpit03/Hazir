@@ -2,3 +2,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+# The published web demo is committed, including the icon fonts it keeps in folders with these names
+!website/app/**/node_modules/
+!website/app/**/build/
