@@ -40,6 +40,11 @@ jobs:
         run: |
           apk="hazir-${GITHUB_REF_NAME#v}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag \
-            --title "Hazir ${GITHUB_REF_NAME#v}" \
-            --notes-file "../.github/release-notes/$GITHUB_REF_NAME.md"
+          notes="../.github/release-notes/$GITHUB_REF_NAME.md"
+          # Pushing the same tag again replaces the file and the text.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --title "Hazir ${GITHUB_REF_NAME#v}" --notes-file "$notes"
+          fi
