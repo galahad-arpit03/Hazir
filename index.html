@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hazir: know who is in the hostel tonight</title>
+  <meta name="description" content="Hazir is a hostel app for students, wardens and admins in India. Live status, curfew, leave, beds, complaints and mess in one place. Try the demo with sample data." />
+  <meta name="theme-color" content="#14123A" />
+  <meta property="og:title" content="Hazir: know who is in the hostel tonight" />
+  <meta property="og:description" content="Hazir is a hostel app for students, wardens and admins in India. Live status, curfew, leave, beds, complaints and mess in one place. Try the demo with sample data." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://galahad-arpit03.github.io/Hazir/assets/img/share.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap nav__in">
+      <a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="34" height="34" /><span>Hazir</span></a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#people">Who it is for</a>
+        <a href="#everything">Features</a>
+        <a href="#questions">Questions</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <a class="btn btn--lamp btn--sm" href="app/">Try the demo</a>
+      <button class="nav__btn" type="button" aria-expanded="false">Menu</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero__top">
+          <h1>9:30 pm. <b>Is everyone in?</b></h1>
+          <div>
+            <p>Hazir shows the warden who is in the hostel, who is on leave and who still needs a check. No register, no queue at the door.</p>
+            <div class="acts">
+              <a class="btn btn--lamp" href="app/?as=warden">Open the warden demo</a>
+              <a class="btn btn--line" href="contact.html">Talk to us</a>
+            </div>
+            <p class="note">Opens in your browser with sample data. No sign-up.</p>
+          </div>
+        </div>
+        <div class="bldg">
+          <div class="bldg__roof"></div>
+          <div class="bldg__face" aria-hidden="true"></div>
+          <div class="board">
+            <div class="clock">
+              <label for="time">Drag the clock. One window is one student, in an example hostel of 125.</label>
+              <output for="time">9:30 pm</output>
+              <input id="time" type="range" min="1020" max="1320" step="5" value="1290" />
+            </div>
+            <div class="keys" role="group" aria-label="Show only one group">
+          <button class="key" type="button" data-key="hostel" aria-pressed="false"><b>0</b><i class="w" data-s="hostel" aria-hidden="true"></i><span>In hostel</span></button>
+          <button class="key" type="button" data-key="campus" aria-pressed="false"><b>0</b><i class="w" data-s="campus" aria-hidden="true"></i><span>In campus</span></button>
+          <button class="key" type="button" data-key="out" aria-pressed="false"><b>0</b><i class="w" data-s="out" aria-hidden="true"></i><span>Out</span></button>
+          <button class="key" type="button" data-key="leave" aria-pressed="false"><b>0</b><i class="w" data-s="leave" aria-hidden="true"></i><span>On leave</span></button>
+          <button class="key" type="button" data-key="unsure" aria-pressed="false"><b>0</b><i class="w" data-s="unsure" aria-hidden="true"></i><span>Unconfirmed</span></button>
+            </div>
+            <p class="verdict">At curfew the warden checks <em>11 students</em>, not 125.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="name">
+      <div class="wrap">
+        <strong lang="hi">हाज़िर</strong>
+        <p>Hazir means “present”. It is what students answer at roll call. With Hazir, most of them never have to say it.</p>
+      </div>
+    </section>
+
+    <section class="sec" id="how">
+      <div class="wrap">
+        <div class="how">
+          <div class="how__copy">
+            <h2>The phone notices. The warden decides.</h2>
+            <ol>
+              <li><h3>You draw two boundaries</h3><p>One around the hostel and one around the campus, each with a 50&nbsp;m margin so that someone near a wall is not marked away.</p></li>
+              <li><h3>The student's phone notices a crossing</h3><p>The status changes to In hostel, In campus or Out. Students can see it, but they cannot edit it.</p></li>
+              <li><h3>The warden meets the few who are left</h3><p>At curfew the app lists only the students who are not in and not on leave. The warden sees them in person or calls them.</p></li>
+            </ol>
+          </div>
+          <figure class="zones">
+            <svg viewBox="0 0 520 430" role="img" aria-label="Plan of a campus with a hostel inside it. Three students: one in the hostel, one in the campus, one outside.">
+              <path d="M62 78 352 48 446 150 418 330 180 372 52 280Z" fill="#E4E9FF" stroke="#A7B4F0" stroke-width="44" stroke-linejoin="round"/>
+              <path d="M62 78 352 48 446 150 418 330 180 372 52 280Z" fill="#EEF1FF" stroke="#3730A3" stroke-width="2.500" stroke-linejoin="round"/>
+              <path d="M120 150h130v84H120z" fill="#FBE3A6" stroke="#FBE3A6" stroke-width="44" stroke-linejoin="round"/>
+              <path d="M120 150h130v84H120z" fill="#F5B82E" stroke="#14123A" stroke-width="2.500"/>
+              <g fill="#14123A" font-size="19"><text x="150" y="222">Hostel</text><text x="292" y="318">Campus</text></g>
+              <g stroke="#fff" stroke-width="3"><circle cx="185" cy="180" r="11" fill="#14123A"/><circle cx="350" cy="170" r="11" fill="#2563EB"/><circle cx="488" cy="390" r="11" fill="#6B6A8C"/></g>
+              <g fill="#14123A" font-size="17"><text x="318" y="206">In campus</text><text x="438" y="390" text-anchor="end" dominant-baseline="middle"><tspan dx="30">Out</tspan></text></g>
+            </svg>
+            <figcaption>The pale bands are the margins. The app keeps the zone and the time, not a trail on a map.</figcaption>
+          </figure>
+        </div>
+        <div class="never">
+          <div class="plain"><h3>It says when it does not know</h3><p>A phone that is off or silent becomes Unconfirmed. Hazir never guesses “In hostel”.</p></div>
+          <div class="plain"><h3>It does not follow anyone</h3><p>No live map and no saved coordinates. Beyond the campus, the status is only “Out”.</p></div>
+          <div class="plain"><h3>It does not replace a person</h3><p>A phone can be left in a room, so the app also picks a few students at random for the warden to see.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec people" id="people">
+      <div class="wrap">
+        <h2>One app, three jobs</h2>
+        <div class="tabs" role="tablist" aria-label="Choose a role">
+          <button role="tab" id="t-w" aria-controls="p-w" aria-selected="true" type="button">Warden</button>
+          <button role="tab" id="t-s" aria-controls="p-s" aria-selected="false" tabindex="-1" type="button">Student</button>
+          <button role="tab" id="t-a" aria-controls="p-a" aria-selected="false" tabindex="-1" type="button">Admin</button>
+        </div>
+        <div class="panel" role="tabpanel" id="p-w" aria-labelledby="t-w">
+          <div>
+            <p class="lead">Everything that is waiting for you tonight, on one screen.</p>
+            <ul><li>See who is in, floor by floor, and call with one tap</li><li>Approve or reject leave</li><li>Give beds and move students</li><li>Follow complaints until the student says it is fixed</li><li>Save a list of names and rooms for an emergency</li></ul>
+            <a class="btn btn--dusk" href="app/?as=warden">Open as a warden</a>
+          </div>
+          <div class="shots"><img src="assets/img/warden-home.webp" width="640" height="1313" alt="Warden home: 14 in hostel, 2 in campus, 2 out, and the work waiting tonight" loading="lazy" /><img src="assets/img/warden-presence.webp" width="640" height="1313" alt="Presence list with each student's room, status and a call button" loading="lazy" /></div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-s" aria-labelledby="t-s" hidden>
+          <div>
+            <p class="lead">No more letters, queues or “ask me tomorrow”.</p>
+            <ul><li>Ask for leave and see the answer</li><li>See your own status and history</li><li>See the menu, skip a meal and rate the food</li><li>Report a problem in your room</li><li>Report ragging or harassment straight to the admin, with your name hidden if you want</li></ul>
+            <a class="btn btn--dusk" href="app/?as=student">Open as a student</a>
+          </div>
+          <div class="shots"><img src="assets/img/student-home.webp" width="640" height="1313" alt="Student home: status In hostel, leave, complaint and next meal" loading="lazy" /><img src="assets/img/student-private.webp" width="640" height="1313" alt="Private report with emergency numbers at the top" loading="lazy" /></div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-a" aria-labelledby="t-a" hidden>
+          <div>
+            <p class="lead">All your hostels side by side, on a phone or a computer.</p>
+            <ul><li>Compare hostels and open any of them</li><li>Add hostels, rooms and wardens</li><li>Import students from your Excel list</li><li>Answer private reports, which wardens cannot see</li><li>Read reports and a log of who changed what</li></ul>
+            <a class="btn btn--dusk" href="app/?as=admin">Open as an admin</a>
+          </div>
+          <div class="shots shots--one"><img src="assets/img/admin-home.webp" width="1280" height="800" alt="Admin home with counts for all hostels and the work that is waiting" loading="lazy" /></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="everything">
+      <div class="wrap all">
+        <h2>The rest of hostel life is here too</h2>
+        <dl>
+          <div><dt>Leave</dt><dd>Night out, home visit or vacation. Long leave goes from the warden to the admin, and a late return is flagged.</dd></div>
+          <div><dt>Curfew</dt><dd>A list of exceptions, not a list of everyone. Each check is saved with a time and a name.</dd></div>
+          <div><dt>Rooms and beds</dt><dd>Vacant, reserved, occupied or blocked. Students can ask to change rooms.</dd></div>
+          <div><dt>Complaints</dt><dd>With a photo and a due date. The student confirms the repair before it closes.</dd></div>
+          <div><dt>Mess</dt><dd>Menu, allergies, skipped meals and ratings, so the kitchen knows how many to cook for.</dd></div>
+          <div><dt>Notices and votes</dt><dd>See who has read a notice. Let students vote, and share meeting notes.</dd></div>
+          <div><dt>Private reports</dt><dd>Straight to the admin, with emergency numbers first.</dd></div>
+          <div><dt>Gate scan</dt><dd>Optional. A QR code at the gate that changes every 30 seconds.</dd></div>
+          <div><dt>Hindi and English</dt><dd>Every screen, switched with one tap.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="sec stage" id="stage">
+      <div class="wrap stage__g">
+        <div>
+          <h2>We are looking for our first hostel</h2>
+          <p class="lead">Hazir is still being built. If you run a hostel, you can help decide how it works.</p>
+          <a class="btn btn--lamp" href="contact.html">Offer your hostel</a>
+        </div>
+        <ul>
+          <li><b>Ready to try</b><p>Every student, warden and admin screen, with sample data.</p></li>
+          <li><b>Next</b><p>A location trial at one real hostel with 15 to 20 phones, compared with a paper register.</p></li>
+          <li><b>After that</b><p>Real accounts and data, then one full month in a hostel before anyone else uses it.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sec" id="questions">
+      <div class="wrap faq">
+        <h2>Questions</h2>
+        <div>
+          <details><summary>Can I use it in my hostel today?</summary><p>Not yet. Today you can try every screen with sample data. The location part is not real in the demo, and nothing you type is sent to us. Write to us if you want to be among the first.</p></details>
+          <details><summary>What will it cost?</summary><p>We have not decided the price. The demo is free.</p></details>
+          <details><summary>Can parents see where a student is?</summary><p>No. Parents of adult students have no access.</p></details>
+          <details><summary>What about students under 18?</summary><p>The plan is that location stays off until a guardian agrees. Until then the student shows as Unconfirmed and the warden checks in person.</p></details>
+          <details><summary>What if a student does not want to share location?</summary><p>They can still use everything else. They show as Unconfirmed, and the warden sees them at night.</p></details>
+          <details><summary>Will it drain the battery?</summary><p>Our limit is about 3% a day. The location trial will show whether we meet it on real phones.</p></details>
+          <details><summary>Do we need any equipment?</summary><p>No. Only the optional gate scan needs a tablet or a screen at the gate.</p></details>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="34" height="34" /><span>Hazir</span></a>
+      <a href="app/">Demo</a>
+      <a href="contact.html">Contact</a>
+      <a href="privacy.html">Privacy</a>
+      <p>© 2026 Hazir. Every name and number in the demo and in the pictures is made up.</p>
+    </div>
+  </footer>
+  <script src="js/main.js" defer></script>
+</body>
+</html>
