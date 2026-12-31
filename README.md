@@ -509,6 +509,8 @@ Estimates assume two developers and one part-time designer. They are planning fi
 
 ### Part A: no database, no backend
 
+**Status:** Phases 1 and 2 are built.
+
 | Phase | Weeks | What is built | Finished when |
 |---|---|---|---|
 | **1. App base** | 2 | Project setup, design, menus, English and Hindi, sample data, sample accounts for every role, the 6 common screens | The app opens on Android and web as any role |

@@ -1,4 +1,5 @@
-import type { DB } from './types.ts';
+import { addDays, at as clock, dayOf } from '../lib/dates.ts';
+import type { Allergen, DB, Dish, Meal, StudentProfile, User } from './types.ts';
 
 /** The code that works for every sample sign-in. Real codes arrive with the backend. */
 export const DEMO_CODE = '123456';
@@ -6,18 +7,73 @@ export const DEMO_CODE = '123456';
 /** Sample accounts, also opened by `/?as=student` and so on. */
 export const DEMO = { student: 'u-asha', warden: 'u-suresh', admin: 'u-meera', platform: 'u-hazir' } as const;
 
+/** "Rajma:soy | Rice | *Egg curry:egg": a star marks non-veg, and allergens follow a colon. */
+const dishes = (text: string): Dish[] =>
+  text.split('|').map((part) => {
+    const [name, allergens] = part.trim().split(':');
+    return { name: name.replace('*', ''), veg: !name.startsWith('*'), allergens: (allergens?.split(',') ?? []) as Allergen[] };
+  });
+
+const WEEK = [
+  ['Chole bhature:gluten | Tea:milk', 'Veg biryani | Raita:milk', 'Samosa:gluten | Tea:milk', '*Chicken curry | Paneer butter masala:milk,nuts | Roti:gluten'],
+  ['Poha:nuts | Tea:milk', 'Rajma | Rice | Salad', 'Biscuits:gluten | Tea:milk', 'Aloo gobi | Dal | Roti:gluten'],
+  ['Idli | Sambar | Coffee:milk', 'Kadhi:milk | Rice', 'Bhel:nuts | Tea:milk', 'Mixed veg | Dal | Roti:gluten'],
+  ['Aloo paratha:gluten | Curd:milk', 'Chole | Rice | Salad', 'Vada pav:gluten | Tea:milk', '*Egg curry:egg | Dal makhani:milk | Rice'],
+  ['Upma:nuts | Tea:milk', 'Dal tadka | Rice | Bhindi', 'Fruit | Tea:milk', 'Palak paneer:milk | Roti:gluten'],
+  ['Bread:gluten | *Omelette:egg | Tea:milk', 'Sambar | Rice | Papad', 'Pakora | Tea:milk', '*Fish curry | Matar paneer:milk | Rice'],
+  ['Dosa | Chutney:nuts | Coffee:milk', 'Pav bhaji:gluten,milk', 'Biscuits:gluten | Tea:milk', 'Khichdi | Kadhi:milk | Papad'],
+];
+const week = (): Record<Meal, Dish[]>[] => WEEK.map(([breakfast, lunch, snacks, dinner]) => ({ breakfast: dishes(breakfast), lunch: dishes(lunch), snacks: dishes(snacks), dinner: dishes(dinner) }));
+const MEAL_TIMES = { breakfast: '07:30', lunch: '12:30', snacks: '17:00', dinner: '20:00' };
+
+const NAMES = ['Aditi Rao', 'Bhavna Joshi', 'Charu Mehta', 'Divya Pillai', 'Esha Gill', 'Fatima Sheikh', 'Gauri Desai', 'Hema Iyer', 'Isha Verma', 'Jaya Menon', 'Komal Yadav', 'Lata Bose', 'Mitali Sen', 'Neha Jain', 'Ojaswi Patel', 'Pooja Nath', 'Ritu Saini', 'Sana Mirza'];
+
 /** Everyone and everything here is invented. Dates are relative to `now` so the sample always looks current. */
 export function createSeed(now: Date): DB {
   const at = (hours: number) => new Date(now.getTime() + hours * 3_600_000).toISOString();
+  const today = dayOf(now);
+  const day = (n: number) => addDays(today, n);
+  const on = (n: number, time: string) => clock(day(n), time).toISOString();
+  const profile = (rollNo: string, bed: string, room: string, under18 = false): StudentProfile => ({
+    rollNo,
+    course: 'B.Tech Computer Science',
+    year: 2,
+    bed,
+    under18,
+    items: ['Room key', 'Mattress', 'Study table and chair', 'Cupboard key'],
+    bedHistory: [{ room, bed, from: day(-150) }],
+    fees: [
+      { term: 'Term 1', status: 'paid', receipt: 'R-1042' },
+      { term: 'Term 2', status: 'due' },
+    ],
+  });
+  const residents: User[] = NAMES.map((name, i) => {
+    const room = String(201 + Math.floor(i / 2));
+    // Room 204 is Asha's; Divya is moved to 210 so that room has one free bed.
+    const own = room === '204' ? (i % 2 ? '210' : '204') : room;
+    return {
+      id: `s-${i + 1}`,
+      name,
+      phone: `90001 000${String(i + 10)}`,
+      email: '',
+      assignments: [{ role: 'student', hostelIds: ['h-ganga'] }],
+      room: own,
+      student: profile(`CS24${String(i + 30)}`, own === '204' ? 'B' : i % 2 ? 'B' : 'A', own),
+    };
+  });
+  const s = (from: number, to: number) => residents.slice(from, to).map((u) => u.id);
+  const ganga = ['u-asha', 'u-priya', ...residents.map((u) => u.id)];
+
   return {
     institutions: [{ id: 'i-1', name: 'Sample Institute of Technology', city: 'Pune' }],
     hostels: [
-      { id: 'h-ganga', institutionId: 'i-1', name: 'Ganga Hostel' },
-      { id: 'h-kaveri', institutionId: 'i-1', name: 'Kaveri Hostel' },
+      { id: 'h-ganga', institutionId: 'i-1', name: 'Ganga Hostel', curfew: '21:30', gateScan: true, mealTimes: MEAL_TIMES, mealCutoffHours: 3 },
+      { id: 'h-kaveri', institutionId: 'i-1', name: 'Kaveri Hostel', curfew: '22:00', gateScan: false, mealTimes: MEAL_TIMES, mealCutoffHours: 3 },
     ],
     users: [
-      { id: 'u-asha', name: 'Asha Kulkarni', phone: '90000 00001', email: 'asha@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '204' },
-      { id: 'u-rohan', name: 'Rohan Das', phone: '90000 00002', email: 'rohan@example.com', assignments: [{ role: 'student', hostelIds: ['h-kaveri'] }], room: '112' },
+      { id: 'u-asha', name: 'Asha Kulkarni', phone: '90000 00001', email: 'asha@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '204', student: { ...profile('CS2401', 'A', '204'), bedHistory: [{ room: '204', bed: 'A', from: day(-60) }, { room: '118', bed: 'C', from: day(-150), to: day(-60) }] } },
+      { id: 'u-priya', name: 'Priya Shah', phone: '90000 00006', email: 'priya@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '210', student: profile('CS2402', 'A', '210') },
+      { id: 'u-rohan', name: 'Rohan Das', phone: '90000 00002', email: 'rohan@example.com', assignments: [{ role: 'student', hostelIds: ['h-kaveri'] }], room: '112', student: profile('ME2411', 'A', '112', true) },
       { id: 'u-suresh', name: 'Suresh Patil', phone: '90000 00003', email: 'suresh@example.com', assignments: [{ role: 'warden', hostelIds: ['h-ganga', 'h-kaveri'] }] },
       {
         id: 'u-meera',
@@ -30,9 +86,10 @@ export function createSeed(now: Date): DB {
         ],
       },
       { id: 'u-hazir', name: 'Hazir Team', phone: '90000 00005', email: 'team@example.com', assignments: [{ role: 'platform', hostelIds: [] }] },
+      ...residents,
     ],
     invitations: [
-      { code: 'JOIN-STUDENT', name: 'Kabir Singh', phone: '90000 00011', role: 'student', hostelIds: ['h-ganga'], room: '207', invitedBy: 'Suresh Patil', expiresAt: at(24 * 6), status: 'pending' },
+      { code: 'JOIN-STUDENT', name: 'Kabir Singh', phone: '90000 00011', role: 'student', hostelIds: ['h-ganga'], room: '207', student: profile('CS2403', 'C', '207'), invitedBy: 'Suresh Patil', expiresAt: at(24 * 6), status: 'pending' },
       { code: 'JOIN-WARDEN', name: 'Farah Khan', phone: '90000 00012', role: 'warden', hostelIds: ['h-kaveri'], invitedBy: 'Meera Nair', expiresAt: at(24 * 2), status: 'pending' },
       { code: 'JOIN-EXPIRED', name: 'Dev Rao', phone: '90000 00013', role: 'student', hostelIds: ['h-ganga'], room: '208', invitedBy: 'Suresh Patil', expiresAt: at(-24), status: 'pending' },
     ],
@@ -45,6 +102,51 @@ export function createSeed(now: Date): DB {
       { id: 'n-6', userId: 'u-hazir', kind: 'account', text: 'institutionWaiting', params: { name: 'Example Coaching Academy' }, at: at(-1), read: false },
     ],
     phoneChanges: [],
+    presence: [
+      { id: 'e-1', userId: 'u-asha', status: 'out', at: at(-52), source: 'geofence' },
+      { id: 'e-2', userId: 'u-asha', status: 'campus', at: at(-50), source: 'gate' },
+      { id: 'e-3', userId: 'u-asha', status: 'hostel', at: at(-49), source: 'geofence' },
+      { id: 'e-4', userId: 'u-asha', status: 'hostel', at: on(-1, '21:50'), source: 'warden' },
+      { id: 'e-5', userId: 'u-asha', status: 'campus', at: at(-0.6), source: 'geofence' },
+      { id: 'e-6', userId: 'u-asha', status: 'hostel', at: at(-0.1), source: 'geofence' },
+      { id: 'e-7', userId: 'u-priya', status: 'campus', at: at(-1), source: 'geofence' },
+    ],
+    location: {
+      'u-asha': { consentAt: on(-60, '18:00'), guardian: 'notNeeded', done: ['permission', 'battery'] },
+      'u-priya': { consentAt: on(-60, '18:00'), guardian: 'notNeeded', done: ['permission', 'battery', 'wifi'] },
+    },
+    leaves: [
+      { id: 'l-1', userId: 'u-asha', hostelId: 'h-ganga', type: 'homeVisit', from: day(9), to: day(11), destination: 'Nashik', reason: 'Family function', contact: '90000 00001', status: 'approved', requestedAt: on(-1, '18:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil' },
+      { id: 'l-2', userId: 'u-asha', hostelId: 'h-ganga', type: 'nightOut', from: day(-20), to: day(-19), destination: 'Mumbai', reason: 'Concert with friends', contact: '90000 00001', status: 'rejected', requestedAt: on(-22, '17:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil', note: 'Exams are on that week.' },
+      { id: 'l-3', userId: 'u-asha', hostelId: 'h-ganga', type: 'homeVisit', from: day(-40), to: day(-37), destination: 'Nashik', reason: 'Festival', contact: '90000 00001', status: 'returned', requestedAt: on(-45, '17:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil' },
+    ],
+    complaints: [
+      { id: 'c-1', hostelId: 'h-ganga', userId: 'u-asha', room: '204', shared: false, category: 'electrical', text: 'The ceiling fan makes a loud noise and stops.', photos: [], status: 'fixed', createdAt: on(-3, '11:00'), fixedAt: at(-6), assignee: 'Electrician', expected: day(-1), meToo: [], updates: [{ at: on(-3, '11:00'), status: 'new' }, { at: on(-3, '12:10'), status: 'seen' }, { at: on(-2, '10:00'), status: 'inProgress' }, { at: at(-6), status: 'fixed', note: 'Capacitor replaced.' }] },
+      { id: 'c-2', hostelId: 'h-ganga', userId: 's-1', room: '201', shared: true, category: 'plumbing', text: 'The water cooler on the second floor is leaking.', photos: [], status: 'inProgress', createdAt: on(-2, '09:00'), assignee: 'Plumber', expected: day(1), meToo: s(1, 7), updates: [{ at: on(-2, '09:00'), status: 'new' }, { at: on(-1, '10:00'), status: 'inProgress' }] },
+    ],
+    privateReports: [
+      { id: 'r-1', code: 'SAMP-LE24', hostelId: 'h-ganga', kind: 'safety', text: 'The back staircase has no light at night.', userId: null, at: on(-4, '22:00'), replies: [{ at: on(-3, '10:30'), text: 'Thank you for telling us. New lights will be fitted this week.' }] },
+    ],
+    menus: { 'h-ganga': week(), 'h-kaveri': week() },
+    menuChanges: [{ hostelId: 'h-ganga', day: day(1), meal: 'dinner', dishes: dishes('Veg pulao | Raita:milk | Gulab jamun:milk,gluten') }],
+    mealSkips: [],
+    mealRatings: [],
+    polls: [
+      { id: 'v-1', hostelId: 'h-ganga', question: 'Sunday special: which dish?', type: 'single', options: [{ id: 'a', label: 'Biryani' }, { id: 'b', label: 'Chole bhature' }, { id: 'c', label: 'Pav bhaji' }], secret: false, results: 'live', binding: true, closesAt: on(2, '20:00'), eligible: ganga, voters: s(0, 11), ballots: s(0, 11).map((userId, i) => ({ userId, optionIds: [['a', 'b', 'a', 'c'][i % 4]] })) },
+      { id: 'v-2', hostelId: 'h-ganga', question: 'Who should be the second-floor representative?', type: 'single', options: [{ id: 'a', label: 'Aditi Rao' }, { id: 'b', label: 'Neha Jain' }], secret: true, results: 'afterClose', minTurnout: 50, binding: true, closesAt: on(3, '18:00'), eligible: ganga, voters: s(3, 11), ballots: ['a', 'b', 'b', 'a', 'a', 'b', 'a', 'a'].map((o) => ({ optionIds: [o] })) },
+      { id: 'v-3', hostelId: 'h-ganga', question: 'Keep the TV room open until 11 pm on weekends?', type: 'yesNo', options: [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }], secret: true, results: 'afterClose', minTurnout: 50, binding: false, closesAt: on(-5, '20:00'), eligible: ganga, voters: s(0, 14), ballots: [...Array(11).fill('yes'), 'no', 'no', 'no'].map((o: string) => ({ optionIds: [o] })) },
+    ],
+    topics: [{ id: 't-1', hostelId: 'h-ganga', userId: 's-5', text: 'Start a small library in the common room', supporters: s(4, 13) }],
+    meetings: [
+      { id: 'm-1', hostelId: 'h-ganga', title: 'Second-floor meeting', agenda: ['Water cooler repair', 'Cleaning times'], place: 'Common room', startsAt: at(-0.3), endsAt: at(2), rsvps: {}, attendance: s(0, 5) },
+      { id: 'm-2', hostelId: 'h-ganga', title: 'Mess committee', agenda: ['Sunday special', 'Meal timings during exams'], place: 'Dining hall', startsAt: on(2, '18:00'), endsAt: on(2, '19:00'), rsvps: {}, attendance: [], pollId: 'v-1' },
+      { id: 'm-3', hostelId: 'h-ganga', title: 'Fire safety talk', agenda: ['Exits and assembly point', 'Using an extinguisher'], place: 'Courtyard', startsAt: on(-6, '17:00'), endsAt: on(-6, '18:00'), rsvps: { 'u-asha': { reply: 'coming' } }, attendance: ['u-asha', ...s(0, 15)], minutes: 'Both exits were shown. The assembly point is the front lawn.', actions: [{ text: 'Put exit maps on every floor', who: 'Suresh Patil', due: day(4) }] },
+    ],
+    notices: [
+      { id: 'o-1', hostelId: 'h-ganga', title: 'Water supply off tomorrow morning', body: 'The tank will be cleaned from 10 am to 1 pm. Please store water tonight.', by: 'Suresh Patil', at: at(-4), pinned: true, mustRead: true, emergency: false, readBy: [] },
+      { id: 'o-2', hostelId: null, title: 'Exam timetable is out', body: 'The timetable is on the college notice board. Quiet hours start at 10 pm during exams.', by: 'Meera Nair', at: on(-2, '16:00'), pinned: false, mustRead: false, emergency: false, readBy: [] },
+    ],
+    roomRequests: [],
     muted: {},
   };
 }

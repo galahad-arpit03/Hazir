@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { acceptInvitation, canMute, canUse, contextsFor, findAccount, isValidPhone, normalizePhone, phoneChangeApprovers, visibleNotifications, type Context, type InvitationProblem } from './logic';
+import type { Ctx } from './student';
 import { DEMO_CODE, createSeed } from './seed';
 import type { AppNotification, DB, ID, Language, NotificationKind, Session } from './types';
 
@@ -9,7 +10,7 @@ import type { AppNotification, DB, ID, Language, NotificationKind, Session } fro
  * Phase 1 to 5: sample data kept on this device. In Phase 6 the functions below become calls to
  * the backend; screens use only this file, so they should not need to change.
  */
-const STORAGE_KEY = 'hazir.v1';
+const STORAGE_KEY = 'hazir.v2';
 
 interface Saved {
   db: DB;
@@ -30,6 +31,8 @@ interface Store {
   switchContext: (context: Context) => void;
   join: (code: string, phone: string) => InvitationProblem | null;
   requestPhoneChange: (email: string, code: string, newPhone: string) => 'badCode' | 'badPhone' | 'taken' | null;
+  /** Runs a student action (data/student.ts) as the signed-in person and returns its problem, if any. */
+  run: <A extends unknown[], R>(action: (db: DB, ctx: Ctx, ...args: A) => R, ...args: A) => R;
   markRead: (id: ID) => void;
   markAllRead: () => void;
   toggleMute: (kind: NotificationKind) => void;
@@ -72,7 +75,9 @@ function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: Rea
   const dbRef = useRef(db);
 
   useEffect(() => {
-    const data: Saved = { db, session, language, day: dayOf(new Date()) };
+    // Photos picked in a browser are too large to save, so they last until the page is reloaded.
+    const complaints = db.complaints.map((c) => ({ ...c, photos: c.photos.filter((uri) => uri.startsWith('file:')) }));
+    const data: Saved = { db: { ...db, complaints }, session, language, day: dayOf(new Date()) };
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
   }, [db, session, language]);
 
@@ -142,6 +147,11 @@ function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: Rea
         });
         return null;
       },
+      run: (action, ...args) =>
+        change((draft) => {
+          if (!session) throw new Error('Sign in first');
+          return action(draft, { userId: session.userId, now: new Date(), newId }, ...args);
+        }),
       markRead: (id) =>
         change((draft) => {
           const n = draft.notifications.find((x) => x.id === id && x.userId === session?.userId);

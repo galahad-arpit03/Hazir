@@ -18,6 +18,8 @@ npm test
 
 Open one from the sign-in screen, or directly with `/?as=student`, `warden`, `admin` or `platform`. To try the full sign-in, use a sample email such as `asha@example.com` and the code `123456`.
 
+More students: `rohan@example.com` is under 18 and lives in a hostel without gate scans; `priya@example.com` (roll number `CS2402`) can receive a room swap.
+
 Sample invitation codes: `JOIN-STUDENT`, `JOIN-WARDEN` and `JOIN-EXPIRED`.
 
 Changes stay on the device until the next day. **Profile → Reset sample data** starts again.
@@ -28,12 +30,14 @@ Changes stay on the device until the next day. **Profile → Reset sample data**
 src/
   app/          Screens; every file is a route. (app)/ needs sign-in
   components/   Design system (ui/, adapted from StayWise), menus, shared frames
-  data/         Types, sample data, rules (logic.ts, tested) and the store
+  data/         Types, sample data and the store. Rules are plain tested functions:
+                logic.ts (accounts), student.ts (student life)
   i18n/         English and Hindi text
   lib/          Sections each role can open
   theme/        Colours, type and spacing
 ```
 
-- **Adding a screen:** create its file in `src/app/(app)/`, for example `leave.tsx`. It replaces the "Coming in Phase…" page for that section.
-- **Adding text:** add the key to both `en.ts` and `hi.ts`. A missing Hindi key fails the typecheck.
-- **Backend later:** screens talk only to `data/store.tsx`, which is where backend calls will go in Phase 6. The role checks in the app are for convenience; the server must enforce them.
+- **Adding a screen:** create its file in `src/app/(app)/` and export it with `forRoles({ warden: MyScreen })`. Roles share addresses such as `/leave` but see different screens. Then remove the `phase` from its entry in `lib/sections.ts`.
+- **Adding text:** add the key to both languages in `src/i18n/`. A missing Hindi key fails the typecheck.
+- **Not real yet:** location, phone settings, QR scans and message sending are pretend, and are marked "Sample only" on screen. Photos added in a browser last until the page is reloaded.
+- **Backend later:** screens change data only through `data/store.tsx`; each action in `student.ts` becomes one backend call in Phase 6. The role checks in the app are for convenience; the server must enforce them.

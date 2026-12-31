@@ -7,13 +7,13 @@ export interface SectionInfo {
   label: TKey;
   icon: IconName;
   iconActive: IconName;
-  /** Build phase that delivers the real screen. */
-  phase: 2 | 3 | 4;
+  /** Build phase that delivers the real screen. Absent once it is built. */
+  phase?: 3 | 4;
   /** Shown in the phone's bottom bar. */
   tab?: boolean;
 }
 
-const s = (path: string, label: TKey, icon: string, phase: SectionInfo['phase'], tab = false): SectionInfo => ({
+const s = (path: string, label: TKey, icon: string, phase?: SectionInfo['phase'], tab = false): SectionInfo => ({
   path,
   label,
   icon: `${icon}-outline` as IconName,
@@ -25,14 +25,15 @@ const s = (path: string, label: TKey, icon: string, phase: SectionInfo['phase'],
 /** What each role can open. A section missing from a role's list cannot be opened by that role. */
 export const SECTIONS: Record<Role, SectionInfo[]> = {
   student: [
-    s('/status', 'nav.status', 'location', 2, true),
-    s('/leave', 'nav.leave', 'airplane', 2, true),
-    s('/mess', 'nav.mess', 'restaurant', 2, true),
-    s('/complaints', 'nav.complaints', 'construct', 2),
-    s('/notices', 'nav.notices', 'megaphone', 2),
-    s('/votes', 'nav.votes', 'checkbox', 2),
-    s('/meetings', 'nav.meetings', 'calendar', 2),
-    s('/room', 'nav.room', 'bed', 2),
+    s('/status', 'nav.status', 'location', undefined, true),
+    s('/leave', 'nav.leave', 'airplane', undefined, true),
+    s('/mess', 'nav.mess', 'restaurant', undefined, true),
+    s('/complaints', 'nav.complaints', 'construct'),
+    s('/notices', 'nav.notices', 'megaphone'),
+    s('/votes', 'nav.votes', 'checkbox'),
+    s('/meetings', 'nav.meetings', 'calendar'),
+    s('/room', 'nav.room', 'bed'),
+    s('/private-report', 'nav.privateReport', 'shield'),
   ],
   warden: [
     s('/presence', 'nav.presence', 'people', 3, true),

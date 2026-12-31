@@ -1,7 +1,8 @@
 import { Badge, Button, Card, EmptyState, List, ListItem, Row, Screen, Text, type IconName } from '@/components/ui';
 import { useMe, useStore } from '@/data/store';
-import type { Language, NotificationKind } from '@/data/types';
+import type { NotificationKind } from '@/data/types';
 import { useT } from '@/i18n';
+import { useFormat } from '@/lib/format';
 import { colors, type Tone } from '@/theme';
 
 const LOOK: Record<NotificationKind, { icon: IconName; tone: Tone }> = {
@@ -11,28 +12,16 @@ const LOOK: Record<NotificationKind, { icon: IconName; tone: Tone }> = {
   menu: { icon: 'restaurant-outline', tone: 'info' },
   notice: { icon: 'megaphone-outline', tone: 'brand' },
   emergency: { icon: 'warning-outline', tone: 'danger' },
+  vote: { icon: 'checkbox-outline', tone: 'info' },
+  meeting: { icon: 'calendar-outline', tone: 'brand' },
   account: { icon: 'person-outline', tone: 'neutral' },
 };
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-
-function useWhen(language: Language) {
-  const t = useT();
-  return (iso: string) => {
-    const at = new Date(iso);
-    const locale = language === 'hi' ? 'hi-IN' : 'en-IN';
-    const time = at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-    const days = Math.round((startOfDay(new Date()) - startOfDay(at)) / 86_400_000);
-    const day = days === 0 ? t('common.today') : days === 1 ? t('common.yesterday') : at.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
-    return `${day}, ${time}`;
-  };
-}
-
 export default function Notifications() {
   const me = useMe();
-  const { language, markRead, markAllRead } = useStore();
+  const { markRead, markAllRead } = useStore();
   const t = useT();
-  const when = useWhen(language);
+  const when = useFormat().when;
   if (!me) return null;
   return (
     <Screen

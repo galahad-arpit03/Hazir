@@ -65,6 +65,7 @@ export function acceptInvitation(db: DB, code: string, phone: string, userId: ID
     email: '',
     assignments: [{ role: invitation.role, hostelIds: [...invitation.hostelIds] }],
     room: invitation.room,
+    student: invitation.student,
   };
   db.users.push(user);
   invitation.status = 'accepted';

@@ -13,8 +13,8 @@ type Mutable = Exclude<NotificationKind, 'emergency' | 'account'>;
 
 /** Only the kinds each role actually receives (README section 13). */
 const KINDS: Record<Role, Mutable[]> = {
-  student: ['leave', 'curfew', 'complaint', 'menu', 'notice'],
-  warden: ['leave', 'curfew', 'complaint', 'notice'],
+  student: ['leave', 'curfew', 'complaint', 'menu', 'notice', 'vote', 'meeting'],
+  warden: ['leave', 'curfew', 'complaint', 'notice', 'vote'],
   admin: ['complaint', 'notice'],
   platform: [],
 };
