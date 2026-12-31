@@ -1,5 +1,16 @@
 # Hazir: Hostel Management App
 
+**A hostel app for students, wardens and admins in India.** It shows who is in the hostel, who is on leave and who still needs a check at curfew. Today it is a demo with sample data, not yet for real use.
+
+[Website](https://galahad-arpit03.github.io/Hazir/) · [Try it in the browser](https://galahad-arpit03.github.io/Hazir/app/) · [Download for Android](https://github.com/galahad-arpit03/Hazir/releases/latest)
+
+| Folder | What is in it |
+|---|---|
+| [app/](app/README.md) | The Hazir app for Android, iPhone and web |
+| [trial/](trial/README.md) | A separate Android app that tests whether phones notice entering and leaving |
+| `website/` | The public site and the web demo |
+| `brand/` | Logo files |
+
 > This document is the product plan: what the app is, how every part behaves, and the order to build it in. The app is being built in [app/](app/README.md), screens first with sample data, reusing parts of [StayWise](../StayWise/README.md).
 
 ## Contents
@@ -201,7 +212,7 @@ Android and iPhone can watch only circles in the background. So the app uses two
 |---|---|---|
 | Location has an error, and we allow a 50 m margin | A tea stall 40 m outside the campus wall counts as In campus, and the lawn beside the hostel as In hostel | Accepted: each status includes "nearby" |
 | In the background, alerts take about 2–3 minutes, and up to 6 when the phone has been still | Status is slightly late | Show "updated 4 min ago"; add a curfew grace period |
-| If the app is fully closed on Android, Expo's geofencing does not restart it | Crossings are missed | Detect silent phones; test a native Android module in the location trial (Phase 5) |
+| Some phone makers stop closed apps. On a standard Android emulator, a closed app was still woken for every crossing we tried | Crossings may be missed on some brands | Detect silent phones; measure each brand in the location trial (Phase 5) |
 | Android drops geofences after a restart | Crossings are missed | Register them again at start-up |
 | With Wi-Fi scanning off, alerts may never arrive | Crossings are missed | Setup check warns the student |
 | Location off, app removed, flat battery or no internet. No app can prevent this | No signal | Status becomes Unconfirmed; saved crossings sync later |
@@ -511,7 +522,7 @@ Estimates assume two developers and one part-time designer. They are planning fi
 
 ### Part A: no database, no backend
 
-**Status:** Phases 1, 2, 3 and 4 are built, so every screen in Part A exists.
+**Status:** Phases 1, 2, 3 and 4 are built, so every screen in Part A exists. Phase 5 is in progress: the trial app is built in [trial/](trial/README.md) and works on an emulator, but no real phone has been tested yet.
 
 | Phase | Weeks | What is built | Finished when |
 |---|---|---|---|
@@ -554,6 +565,14 @@ If something must be cut for an earlier launch, cut voting and meetings. Presenc
 - Contact form: uses [Web3Forms](https://web3forms.com). The access key is `WEB3FORMS_KEY` at the top of `website/js/main.js`
 - Demo: `node scripts/build-web.mjs` builds the app into `website/app/`. Run it after changing the app and commit the result
 - Publish: `git subtree push --prefix website origin gh-pages`. GitHub Pages serves that branch
+
+### Android release
+
+1. Raise `version` in `app/app.json`, and also add `android.versionCode` one higher than the last release (0.1.0 was 1).
+2. Write what changed in `.github/release-notes/v<version>.md`.
+3. Commit, push, then `git tag v<version>` and `git push origin v<version>`.
+
+GitHub then runs the tests, builds the APK and publishes it with that text. The APK uses Expo's shared test signing key. That is fine for a demo, but the Play Store and any real use need our own key.
 
 ## 19. Risks
 
