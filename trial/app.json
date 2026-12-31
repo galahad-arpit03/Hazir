@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Hazir Trial",
+    "slug": "hazir-trial",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "hazirtrial",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hazir.trial"
+    },
+    "android": {
+      "package": "com.hazir.trial",
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "monochromeImage": "./assets/monochrome-icon.png", "backgroundColor": "#062C30" },
+      "allowBackup": false,
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-status-bar",
+      "expo-background-task",
+      "expo-sqlite",
+      "expo-sharing",
+      ["expo-splash-screen", { "backgroundColor": "#062C30", "image": "./assets/splash-icon.png", "imageWidth": 130 }],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Hazir Trial notes when this phone enters or leaves the hostel and the campus, even when the app is closed.",
+          "locationWhenInUsePermission": "Hazir Trial uses your location to mark the boundary and to notice entering and leaving.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": false,
+          "isIosBackgroundLocationEnabled": true
+        }
+      ]
+    ]
+  }
+}

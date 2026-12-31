@@ -1,0 +1,5 @@
+phone,place,direction,date,time
+P01,hostel,out,2027-01-05,18:42
+P01,campus,out,2027-01-05,18:47
+P01,campus,in,2027-01-05,20:05
+P01,hostel,in,2027-01-05,20:10
