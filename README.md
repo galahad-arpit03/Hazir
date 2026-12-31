@@ -568,7 +568,7 @@ If something must be cut for an earlier launch, cut voting and meetings. Presenc
 
 ### Android release
 
-1. Raise `version` in `app/app.json`, and also add `android.versionCode` one higher than the last release (0.1.0 was 1).
+1. Raise both `version` and `android.versionCode` in `app/app.json`.
 2. Write what changed in `.github/release-notes/v<version>.md`.
 3. Commit, push, then `git tag v<version>` and `git push origin v<version>`.
 

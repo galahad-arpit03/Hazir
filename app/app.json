@@ -2,12 +2,14 @@
   "expo": {
     "name": "Hazir",
     "slug": "hazir",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.hazir.app" },
-    "android": { "predictiveBackGestureEnabled": false, "package": "com.hazir.app", "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "monochromeImage": "./assets/monochrome-icon.png", "backgroundColor": "#062C30" } },
+    "android": { "predictiveBackGestureEnabled": false, "package": "com.hazir.app", "versionCode": 2,
+      "blockedPermissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "monochromeImage": "./assets/monochrome-icon.png", "backgroundColor": "#062C30" } },
     "web": { "output": "single", "bundler": "metro", "favicon": "./assets/favicon.png" },
     "scheme": "hazir",
     "plugins": [
