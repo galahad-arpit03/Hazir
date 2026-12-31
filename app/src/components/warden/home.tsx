@@ -8,10 +8,11 @@ import { addDays, at, dayOf } from '@/lib/dates';
 import { useFormat } from '@/lib/format';
 import { SECTIONS } from '@/lib/sections';
 import { ContextButton, NotificationBell } from '../shell';
-import { Banner, Button, Card, EmptyState, List, ListItem, Screen, Section, useIsWide, type IconName } from '../ui';
+import { Banner, Button, Card, EmptyState, List, ListItem, Screen, Section, Stack, Text, useIsWide, type IconName } from '../ui';
+import { Windows } from '../brand';
 import { useDesk } from './desk';
 import { StatusCounts } from './presence-parts';
-import type { Tone } from '@/theme';
+import { colors, space, type Tone } from '@/theme';
 
 export function WardenHome() {
   const { db, now, me, hostel } = useDesk();
@@ -39,14 +40,25 @@ export function WardenHome() {
 
   const meal = [today, addDays(today, 1)].flatMap((day) => MEALS.map((m) => ({ day, meal: m }))).find((x) => at(x.day, hostel.mealTimes[x.meal]) > now)!;
   const meeting = db.meetings.find((m) => m.hostelId === hostel.id && !m.cancelled && meetingPhase(m, now) === 'now');
+  const counts = presenceCounts(db, hostel.id, now);
+  const all = Object.values(counts).reduce((sum, n) => sum + n, 0);
   const more = SECTIONS.warden.filter((s) => !s.tab);
 
   return (
-    <Screen title={t('home.hello', { name: me.user.name.split(' ')[0] })} actions={<NotificationBell />} maxWidth={860}>
+    <Screen title={t('home.hello', { name: me.user.name.split(' ')[0] })} actions={<NotificationBell />} maxWidth={860} night={
+        all > 0 ? (
+          <Stack gap={space.md}>
+            <Windows lit={counts.hostel} all={all} />
+            <Text variant="bodyStrong" color={colors.haze}>
+              {t('desk.lights', { count: counts.hostel, all })}
+            </Text>
+          </Stack>
+        ) : null
+      }>
       {!wide && <ContextButton />}
       {meeting && <Banner icon="calendar-outline" title={t('desk.notToday', { title: meeting.title })} action={<Button label={t('home.open')} size="sm" onPress={() => router.push('/meetings')} />} />}
       <Section title={t('desk.now')} action={t('nav.headcount')} onAction={() => router.push('/headcount')}>
-        <StatusCounts counts={presenceCounts(db, hostel.id, now)} onPick={(status) => router.navigate(`/presence?show=${status}`)} />
+        <StatusCounts counts={counts} onPick={(status) => router.navigate(`/presence?show=${status}`)} />
       </Section>
       <Section title={t('desk.tasks')}>
         {tasks.length === 0 ? (

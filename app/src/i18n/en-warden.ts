@@ -49,6 +49,7 @@ export const enWarden = {
   'common.add': 'Add',
   'common.by': 'by {name}',
   'desk.now': 'Right now',
+  'desk.lights': '{count} of {all} are in the hostel',
   'desk.tasks': 'Waiting for you',
   'desk.noTasks': 'Nothing is waiting for you',
   'desk.leaveRequests': 'Leave requests: {count}',

@@ -51,6 +51,7 @@ export const hiWarden: Record<keyof typeof enWarden, string> = {
   'common.add': 'जोड़ें',
   'common.by': '{name} द्वारा',
   'desk.now': 'अभी की स्थिति',
+  'desk.lights': '{all} में से {count} हॉस्टल में हैं',
   'desk.tasks': 'आपके इंतज़ार में',
   'desk.noTasks': 'अभी कोई काम बाकी नहीं',
   'desk.leaveRequests': 'छुट्टी के अनुरोध: {count}',

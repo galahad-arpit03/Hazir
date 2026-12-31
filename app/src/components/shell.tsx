@@ -62,16 +62,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             badge={me.unread}
           />
           <Pressable accessibilityRole="link" accessibilityLabel={t('more.title')} onPress={() => router.navigate('/more')} style={styles.userCard}>
-            <Avatar name={me.user.name} size={36} />
+            <View style={{ borderRadius: 18, backgroundColor: colors.surface }}>
+              <Avatar name={me.user.name} size={36} />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text variant="smallStrong" color={colors.ink} numberOfLines={1}>
+              <Text variant="smallStrong" color={colors.inverse} numberOfLines={1}>
                 {me.user.name}
               </Text>
-              <Text variant="small" color={colors.muted}>
+              <Text variant="small" color={colors.haze}>
                 {t(`role.${me.role}`)}
               </Text>
             </View>
-            <Icon name="chevron-forward" size={16} color={colors.subtle} />
+            <Icon name="chevron-forward" size={16} color={colors.haze} />
           </Pressable>
         </View>
         <View style={{ flex: 1 }}>{children}</View>
@@ -117,9 +119,9 @@ function SidebarItem({ item, active, badge }: { item: NavItem; active: boolean; 
       accessibilityRole="link"
       aria-selected={active}
       onPress={() => router.navigate(item.path as Href)}
-      style={({ pressed }) => [styles.navItem, pressed && { backgroundColor: colors.surfaceAlt }, active && { backgroundColor: colors.brandSoft }]}>
-      <Icon name={active ? item.iconActive : item.icon} size={20} color={active ? colors.brand : colors.muted} />
-      <Text variant="bodyStrong" color={active ? colors.brandDark : colors.text} style={{ flex: 1 }}>
+      style={({ pressed }) => [styles.navItem, (pressed || active) && { backgroundColor: colors.nightRaised }]}>
+      <Icon name={active ? item.iconActive : item.icon} size={20} color={active ? colors.lamp : colors.haze} />
+      <Text variant="bodyStrong" color={active ? colors.inverse : colors.haze} style={{ flex: 1 }}>
         {t(item.label)}
       </Text>
       {!!badge && (
@@ -177,16 +179,14 @@ const styles = StyleSheet.create({
   tabIcon: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   sidebar: {
     width: 264,
-    backgroundColor: colors.surface,
-    borderRightWidth: 1,
-    borderRightColor: colors.border,
+    backgroundColor: colors.night,
     paddingHorizontal: space.md,
     paddingBottom: space.lg,
     gap: space.lg,
   },
   navItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: 10, borderRadius: radius.md },
   navBadge: { minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  userCard: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  userCard: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.nightLine },
   context: {
     flexDirection: 'row',
     alignItems: 'center',

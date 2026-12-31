@@ -43,7 +43,7 @@ export function AdminHome() {
   );
 
   return (
-    <Screen title={t('home.hello', { name: me.user.name.split(' ')[0] })} subtitle={institution.name} actions={<NotificationBell />} maxWidth={860}>
+    <Screen title={t('home.hello', { name: me.user.name.split(' ')[0] })} subtitle={institution.name} actions={<NotificationBell />} night={null} maxWidth={860}>
       {!wide && <ContextButton />}
       {allHostels.length === 0 ? (
         <Card>

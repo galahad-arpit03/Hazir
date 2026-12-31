@@ -29,7 +29,7 @@ interface FeedbackApi {
 
 const toastIconColors: Partial<Record<Tone, string>> = {
   success: '#86EFAC',
-  brand: '#A5B4FC',
+  brand: '#FFBF3F',
   danger: '#FCA5A5',
   warning: '#FCD34D',
   info: '#93C5FD',

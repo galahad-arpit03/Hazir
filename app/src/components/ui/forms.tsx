@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     backgroundColor: colors.surface,
   },
-  fieldFocused: { backgroundColor: '#FDFDFF' },
+  fieldFocused: { backgroundColor: '#FBFEFD' },
   input: {
     flex: 1,
     fontFamily: font.regular,

@@ -4,15 +4,16 @@
     "slug": "hazir",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.hazir.app" },
-    "android": { "predictiveBackGestureEnabled": false, "package": "com.hazir.app" },
-    "web": { "output": "single", "bundler": "metro" },
+    "android": { "predictiveBackGestureEnabled": false, "package": "com.hazir.app", "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "monochromeImage": "./assets/monochrome-icon.png", "backgroundColor": "#062C30" } },
+    "web": { "output": "single", "bundler": "metro", "favicon": "./assets/favicon.png" },
     "scheme": "hazir",
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#3730A3" }]
+      ["expo-splash-screen", { "backgroundColor": "#062C30", "image": "./assets/splash-icon.png", "imageWidth": 130 }]
     ]
   }
 }

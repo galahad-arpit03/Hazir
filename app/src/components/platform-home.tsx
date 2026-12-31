@@ -16,7 +16,7 @@ export function PlatformHome() {
   const waiting = db.institutions.filter((i) => i.status === 'pending');
   const sum = (key: 'hostels' | 'beds' | 'students') => String(active.reduce((n, i) => n + institutionCounts(db, i.id)[key], 0));
   return (
-    <Screen title={t('home.hello', { name: me.user.name.split(' ')[0] })} actions={<NotificationBell />} maxWidth={860}>
+    <Screen title={t('home.hello', { name: me.user.name.split(' ')[0] })} actions={<NotificationBell />} night={null} maxWidth={860}>
       {!wide && <ContextButton />}
       <Section title={t('inst.waiting')}>
         {waiting.length === 0 ? (

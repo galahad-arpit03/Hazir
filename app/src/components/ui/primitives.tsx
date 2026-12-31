@@ -204,7 +204,7 @@ export function Badge({ label, tone = 'neutral', icon, dot = true }: { label: st
 
 /* ---------- Avatar ---------- */
 
-const avatarPalette = ['#3730A3', '#0F766E', '#7C3AED', '#B45309', '#BE185D', '#0E7490', '#4D7C0F'];
+const avatarPalette = ['#0B5D5E', '#1D4ED8', '#7C3AED', '#B45309', '#BE185D', '#0E7490', '#4D7C0F'];
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/);

@@ -2,21 +2,28 @@ import { Platform } from 'react-native';
 
 /** Hazir design tokens. Light theme; every status colour is always paired with a word. */
 export const colors = {
-  brand: '#3730A3',
-  brandDark: '#312E81',
-  brandSoft: '#EEEEFC',
-  brandTint: '#DCDCF8',
+  brand: '#0B5D5E',
+  brandDark: '#073B3F',
+  brandSoft: '#E2F0EE',
+  brandTint: '#C6E0DD',
 
-  bg: '#F5F7F8',
+  /** The hostel after dark: headers and the sidebar. `lamp` is a lit window, and is only used on night. */
+  night: '#062C30',
+  nightRaised: '#0D4146',
+  nightLine: '#2C666A',
+  haze: '#B5D2D0',
+  lamp: '#FFBF3F',
+
+  bg: '#F3F7F6',
   surface: '#FFFFFF',
-  surfaceAlt: '#F0F3F5',
-  border: '#E3E8EC',
-  borderStrong: '#CBD3DA',
+  surfaceAlt: '#EDF3F2',
+  border: '#DDE7E5',
+  borderStrong: '#BFCECB',
 
-  ink: '#0B1B2B',
-  text: '#1F2D3A',
-  muted: '#5F6E7C',
-  subtle: '#8A97A3',
+  ink: '#08262A',
+  text: '#1D3437',
+  muted: '#566B6D',
+  subtle: '#839697',
   inverse: '#FFFFFF',
 
   success: '#15803D',
@@ -32,7 +39,7 @@ export const colors = {
   neutral: '#475569',
   neutralSoft: '#EEF1F4',
 
-  overlay: 'rgba(11, 27, 43, 0.45)',
+  overlay: 'rgba(6, 44, 48, 0.5)',
 } as const;
 
 export type Tone = 'brand' | 'success' | 'warning' | 'danger' | 'info' | 'violet' | 'neutral';
@@ -73,9 +80,9 @@ export const type = {
 export type TypeVariant = keyof typeof type;
 
 export const shadow = Platform.select({
-  web: { boxShadow: '0 1px 2px rgba(11,27,43,0.04), 0 4px 16px rgba(11,27,43,0.05)' },
+  web: { boxShadow: '0 1px 2px rgba(6,44,48,0.04), 0 4px 16px rgba(6,44,48,0.05)' },
   default: {
-    shadowColor: '#0B1B2B',
+    shadowColor: '#062C30',
     shadowOpacity: 0.06,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -84,9 +91,9 @@ export const shadow = Platform.select({
 }) as object;
 
 export const shadowLg = Platform.select({
-  web: { boxShadow: '0 12px 40px rgba(11,27,43,0.18)' },
+  web: { boxShadow: '0 12px 40px rgba(6,44,48,0.18)' },
   default: {
-    shadowColor: '#0B1B2B',
+    shadowColor: '#062C30',
     shadowOpacity: 0.18,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },

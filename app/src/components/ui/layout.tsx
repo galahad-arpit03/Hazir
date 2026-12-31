@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -34,8 +35,11 @@ export function Screen({
   scroll = true,
   maxWidth = CONTENT_MAX_WIDTH,
   eyebrow,
+  night,
 }: {
   children: ReactNode;
+  /** Puts the header on the dark band, with this below it. For the home screens and sign-in. */
+  night?: ReactNode;
   title?: string;
   subtitle?: string;
   eyebrow?: ReactNode;
@@ -48,26 +52,39 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const pad = wide ? space.xxxl : space.lg;
+  const dark = night !== undefined;
+  const focused = useIsFocused();
 
   const header = title ? (
-    <PageHeader title={title} subtitle={subtitle} back={back} actions={actions} eyebrow={eyebrow} />
+    <PageHeader title={title} subtitle={subtitle} back={back} actions={actions} eyebrow={eyebrow} onNight={dark} />
   ) : null;
+  const band = dark && (
+    <View style={[styles.band, wide ? styles.bandWide : { marginHorizontal: -pad, paddingHorizontal: pad }]}>
+      <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: space.lg }}>
+        {header}
+        {night}
+      </View>
+    </View>
+  );
 
   const inner = (
     <View style={{ width: '100%', maxWidth, alignSelf: 'center', gap: space.lg }}>
-      {header}
+      {band || header}
       {children}
     </View>
   );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {dark && !wide && focused && <StatusBar style="light" />}
+      {/* Stays while the page scrolls, so the clock and battery keep a dark background. */}
+      {dark && !wide && <View style={{ height: insets.top, backgroundColor: colors.night }} />}
       {scroll ? (
         <ScrollView
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingTop: insets.top + (wide ? space.xxl : space.md),
+            paddingTop: dark && !wide ? 0 : insets.top + (wide ? space.xxl : space.md),
             paddingHorizontal: pad,
             paddingBottom: space.xxxl + (footer ? 0 : insets.bottom),
           }}>
@@ -91,7 +108,9 @@ export function PageHeader({
   back,
   actions,
   eyebrow,
+  onNight,
 }: {
+  onNight?: boolean;
   title: string;
   subtitle?: string;
   back?: boolean | string;
@@ -117,13 +136,13 @@ export function PageHeader({
       {eyebrow}
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <Text variant="h1" color={colors.ink} accessibilityRole="header" style={{ flex: 1 }}>
+          <Text variant="h1" color={onNight ? colors.inverse : colors.ink} accessibilityRole="header" style={{ flex: 1 }}>
             {title}
           </Text>
           {actions && <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>{actions}</View>}
         </View>
         {subtitle && (
-          <Text variant="body" color={colors.muted}>
+          <Text variant="body" color={onNight ? colors.haze : colors.muted}>
             {subtitle}
           </Text>
         )}
@@ -380,6 +399,8 @@ export function Sheet({
 }
 
 const styles = StyleSheet.create({
+  band: { backgroundColor: colors.night, paddingTop: space.md, paddingBottom: space.xl },
+  bandWide: { borderRadius: radius.xl, padding: space.xxl },
   footer: {
     paddingTop: space.md,
     backgroundColor: colors.surface,

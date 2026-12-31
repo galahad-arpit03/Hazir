@@ -422,6 +422,8 @@ Push and in-app messages are free. SMS and automatic WhatsApp are paid per messa
 
 Design rules: one main action for each screen, large text, colour never the only signal, English and Hindi from the start.
 
+Look: a hostel at night. Dark teal for headers and the sidebar, and lamp yellow for a lit window, which means someone is in. The logo is an H: two hostel walls joined by a person, with a doorway below. Logo files are in `brand/`, app colours in `app/src/theme/index.ts`, website colours at the top of `website/css/styles.css`.
+
 **Students need the mobile app,** because a website cannot watch a boundary in the background. Admins and wardens can use either.
 
 ## 15. Technology

@@ -25,18 +25,21 @@ export function LanguagePicker() {
 export function PublicScreen({ title, subtitle, back, children, below }: { title: string; subtitle?: string; back?: boolean; children: ReactNode; below?: ReactNode }) {
   const t = useT();
   return (
-    <Screen maxWidth={460}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, flexWrap: 'wrap' }}>
-        <View style={{ gap: 2 }}>
-          <Wordmark size={22} />
-          <Text variant="small" color={colors.muted}>
-            {t('login.tagline')}
-          </Text>
+    <Screen
+      maxWidth={460}
+      night={
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, flexWrap: 'wrap' }}>
+          <View style={{ gap: 4 }}>
+            <Wordmark size={26} />
+            <Text variant="small" color={colors.haze}>
+              {t('login.tagline')}
+            </Text>
+          </View>
+          <View style={{ width: 170 }}>
+            <LanguagePicker />
+          </View>
         </View>
-        <View style={{ width: 170 }}>
-          <LanguagePicker />
-        </View>
-      </View>
+      }>
       <Card style={{ gap: space.lg }}>
         <PageHeader title={title} subtitle={subtitle} back={back ? '/login' : undefined} />
         {children}

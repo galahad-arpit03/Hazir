@@ -58,7 +58,7 @@ export function StudentHome() {
   const more = SECTIONS.student.filter((s) => !s.tab);
 
   return (
-    <Screen title={t('home.hello', { name: user.name.split(' ')[0] })} subtitle={user.room && t('common.room', { room: user.room })} actions={<NotificationBell />} maxWidth={720}>
+    <Screen title={t('home.hello', { name: user.name.split(' ')[0] })} subtitle={user.room && t('common.room', { room: user.room })} actions={<NotificationBell />} night={null} maxWidth={720}>
       {emergency && <Banner tone="danger" icon="warning" title={emergency.title} message={emergency.body} action={<Button label={t('home.open')} size="sm" variant="danger" onPress={() => router.push('/notices')} />} />}
       {!wide && me.contexts.length > 1 && <ContextButton />}
       <Card onPress={() => router.push('/status')} style={{ backgroundColor: tones[look.tone].bg, borderColor: tones[look.tone].bg }}>
