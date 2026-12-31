@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { MissingPage } from '@/components/missing-page';
 import { Photos } from '@/components/photos';
-import { LeaveBadge, PRESENCE_LOOK, useEventLine } from '@/components/student';
+import { LeaveBadge, PRESENCE_LOOK, useEventLine, useLeaveType } from '@/components/student';
 import { useDesk } from '@/components/warden/desk';
 import { Badge, Banner, Button, Card, Chips, Field, KeyValue, List, ListItem, Row, Screen, Section, Sheet, Stack, Text, useFeedback } from '@/components/ui';
 import { leaveState, locationSetup, presenceHistory, presenceOf } from '@/data/student';
-import { correctPresence, decidePhoneChange, isTracked, recordGuardianConsent, setFee, studentsOf, waitingPhoneChanges } from '@/data/warden';
+import { correctPresence, decidePhoneChange, isTracked, recordGuardianConsent, setFee, studentsOf, viewHistory, waitingPhoneChanges } from '@/data/warden';
 import type { StudentProfile, Zone } from '@/data/types';
 import { useT } from '@/i18n';
 import { editing } from '@/lib/editing';
@@ -28,8 +28,16 @@ function StudentProfileScreen() {
   const t = useT();
   const f = useFormat();
   const eventLine = useEventLine();
+  const leaveType = useLeaveType();
   const [sheet, setSheet] = useState<'status' | string | null>(null);
   const user = studentsOf(db, hostel.id).find((u) => u.id === id);
+  const found = !!user;
+  // This page shows entry and exit history, so opening it is recorded.
+  useEffect(() => {
+    if (found) run(viewHistory, id);
+    // `run` changes with every update; only a different student matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [found, id]);
   if (!user) return <MissingPage />;
   const s = user.student;
   const living = s.stage === 'living';
@@ -136,7 +144,7 @@ function StudentProfileScreen() {
         <Section title={t('student.leaves')}>
           <List>
             {leaves.map((l, i) => (
-              <ListItem key={l.id} title={t(`leave.type.${l.type}`)} subtitle={`${f.date(l.from)} – ${f.date(l.to)} · ${l.destination}`} right={<LeaveBadge state={leaveState(db, l, now)} />} last={i === leaves.length - 1} />
+              <ListItem key={l.id} title={leaveType(l)} subtitle={`${f.date(l.from)} – ${f.date(l.to)} · ${l.destination}`} right={<LeaveBadge state={leaveState(db, l, now)} />} last={i === leaves.length - 1} />
             ))}
           </List>
         </Section>

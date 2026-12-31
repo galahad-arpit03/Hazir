@@ -1,6 +1,6 @@
 import { hostelOf } from '@/data/student';
 import { useMe, useStore } from '@/data/store';
-import type { ComplaintStatus, PresenceEvent, PresenceStatus } from '@/data/types';
+import type { ComplaintStatus, LeaveInput, PresenceEvent, PresenceStatus } from '@/data/types';
 import type { LeaveState } from '@/data/student';
 import { useT } from '@/i18n';
 import { useFormat, useNow } from '@/lib/format';
@@ -58,4 +58,10 @@ export function useEventLine() {
   const t = useT();
   const f = useFormat();
   return (e: PresenceEvent) => [f.when(e.at), t(`source.${e.source}`), e.by, e.note].filter(Boolean).join(' · ');
+}
+
+/** A type the admin added is shown as they wrote it. */
+export function useLeaveType() {
+  const t = useT();
+  return (l: Pick<LeaveInput, 'type' | 'typeName'>) => (l.type === 'other' ? (l.typeName ?? '') : t(`leave.type.${l.type}`));
 }

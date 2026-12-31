@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Badge, Button, Card, Chips, Icon, Row, Screen, Stack, Text, useFeedback } from '@/components/ui';
 import { WardenMess } from '@/components/warden/mess';

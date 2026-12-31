@@ -5,10 +5,14 @@
 import { addDays, at, dayOf, isDay, weekday, type Day } from '../lib/dates.ts';
 import { findAccount, isValidPhone, normalizePhone, phoneChangeApprovers } from './logic.ts';
 import {
+  audit,
   canTrack,
   complaintStatus,
+  curfewAt,
   curfewOf,
   eventsOf,
+  institutionOf,
+  isLongLeave,
   isNight,
   leaveCovers,
   leaveEnds,
@@ -23,14 +27,14 @@ import {
   MIN_SECRET_VOTES,
   type Ctx,
 } from './student.ts';
-import type { Complaint, ComplaintCategory, DB, Dish, Hostel, ID, Meal, Poll, PresenceStatus, RollCall, RollResult, StudentProfile, User, Zone } from './types.ts';
+import type { Complaint, ComplaintCategory, DB, Dish, Hostel, ID, Meal, Poll, PresenceStatus, Rsvp, RollCall, RollResult, StudentProfile, User, Zone } from './types.ts';
 
 /** The hostel the person is working in. Throws unless they really hold a staff role there. */
-function desk(db: DB, ctx: Ctx): { user: User; hostel: Hostel } {
+export function desk(db: DB, ctx: Ctx): { user: User; hostel: Hostel } {
   const user = db.users.find((u) => u.id === ctx.userId);
   const allowed = (ctx.role === 'warden' || ctx.role === 'admin') && user?.assignments.some((a) => a.role === ctx.role && a.hostelIds.includes(ctx.hostelId as ID));
   const hostel = db.hostels.find((h) => h.id === ctx.hostelId);
-  if (!user || !allowed || !hostel) throw new Error('This action needs a staff role in this hostel');
+  if (!user || !allowed || !hostel || institutionOf(db, hostel.id).status !== 'approved') throw new Error('This action needs a staff role in this hostel');
   return { user, hostel };
 }
 
@@ -87,6 +91,7 @@ export function inviteStudent(db: DB, ctx: Ctx, input: NewStudent): AddProblem |
     expiresAt: new Date(ctx.now.getTime() + 7 * 24 * 3_600_000).toISOString(),
     status: 'pending',
   });
+  audit(db, ctx, { hostelId: hostel.id }, 'studentInvited', input.name.trim());
   return null;
 }
 
@@ -97,26 +102,31 @@ export function cancelInvitation(db: DB, ctx: Ctx, code: string): 'notAllowed' |
   const invitation = pendingInvitations(db, desk(db, ctx).hostel.id, ctx.now).find((i) => i.code === code);
   if (!invitation) return 'notAllowed';
   invitation.status = 'cancelled';
+  audit(db, ctx, { hostelId: invitation.hostelIds[0] }, 'invitationCancelled', invitation.name);
   return null;
 }
 
 export function setFee(db: DB, ctx: Ctx, userId: ID, term: string, status: 'paid' | 'partPaid' | 'due', receipt: string): 'receipt' | 'notAllowed' | null {
-  const fee = studentHere(db, ctx, userId)?.student.fees.find((f) => f.term === term);
-  if (!fee) return 'notAllowed';
+  const student = studentHere(db, ctx, userId);
+  const fee = student?.student.fees.find((f) => f.term === term);
+  if (!student || !fee) return 'notAllowed';
   if (status !== 'due' && !receipt.trim()) return 'receipt';
   fee.status = status;
   fee.receipt = status === 'due' ? undefined : receipt.trim();
+  audit(db, ctx, { hostelId: ctx.hostelId as ID }, 'feeChanged', `${student.name}, ${term}`);
   return null;
 }
 
 /** Records that the hostel has a guardian's agreement. Location stays off for an under-18 student until then. */
 export function recordGuardianConsent(db: DB, ctx: Ctx, userId: ID): 'notAllowed' | null {
-  const { user } = desk(db, ctx);
-  if (!studentHere(db, ctx, userId)) return 'notAllowed';
+  const { user, hostel } = desk(db, ctx);
+  const student = studentHere(db, ctx, userId);
+  if (!student) return 'notAllowed';
   const setup = locationSetup(db, userId);
   if (setup.guardian !== 'waiting') return 'notAllowed';
   db.location[userId] = { ...setup, guardian: 'given', guardianBy: user.name };
   notify(db, ctx, [userId], { kind: 'account', text: 'guardianAgreed', params: {} });
+  audit(db, ctx, { hostelId: hostel.id }, 'guardianConsent', student.name);
   return null;
 }
 
@@ -129,12 +139,13 @@ export function decidePhoneChange(db: DB, ctx: Ctx, id: ID, approve: boolean): '
   const { user, hostel } = desk(db, ctx);
   const request = waitingPhoneChanges(db, hostel.id).find((p) => p.id === id);
   const student = db.users.find((u) => u.id === request?.userId);
-  if (!request || !student || !phoneChangeApprovers(db, student).some((u) => u.id === user.id)) return 'notAllowed';
+  if (!request || !student || !(ctx.role === 'admin' || phoneChangeApprovers(db, student).some((u) => u.id === user.id))) return 'notAllowed';
   if (approve && findAccount(db, request.newPhone)) return 'phoneInUse';
   request.status = approve ? 'approved' : 'rejected';
   request.decidedBy = user.name;
   if (approve) student.phone = request.newPhone;
   notify(db, ctx, [student.id], { kind: 'account', text: approve ? 'phoneApproved' : 'phoneRejected', params: { phone: request.newPhone } });
+  audit(db, ctx, { hostelId: hostel.id }, 'phoneDecided', student.name);
   return null;
 }
 
@@ -154,18 +165,33 @@ const mark = (db: DB, ctx: Ctx, userId: ID, status: Zone | 'unconfirmed', by: st
   db.presence.push({ id: ctx.newId('e'), userId, status, at: nowIso(ctx), source: 'warden', by, note });
 
 export function correctPresence(db: DB, ctx: Ctx, userId: ID, zone: Zone, reason: string): 'reason' | 'notAllowed' | null {
-  const { user } = desk(db, ctx);
-  if (!residentHere(db, ctx, userId)) return 'notAllowed';
+  const { user, hostel } = desk(db, ctx);
+  const student = residentHere(db, ctx, userId);
+  if (!student) return 'notAllowed';
   if (!reason.trim()) return 'reason';
   mark(db, ctx, userId, zone, user.name, reason.trim());
+  audit(db, ctx, { hostelId: hostel.id }, 'presenceCorrected', student.name);
+  return null;
+}
+
+/** Every look at a student's entry and exit history is on record (README 17). Repeats within an hour count once. */
+export function viewHistory(db: DB, ctx: Ctx, userId: ID): null {
+  const { user, hostel } = desk(db, ctx);
+  const student = studentHere(db, ctx, userId);
+  const since = new Date(ctx.now.getTime() - 3_600_000).toISOString();
+  if (student && !db.audit.some((a) => a.action === 'historyViewed' && a.by === user.name && a.about === student.name && a.hostelId === hostel.id && a.at > since)) {
+    audit(db, ctx, { hostelId: hostel.id }, 'historyViewed', student.name);
+  }
   return null;
 }
 
 /** An aid only: in a fire, staff must still count people. */
-export function headcountCsv(rows: { name: string; room: string; phone: string; status: string }[], header: string[]) {
+export const headcountCsv = (rows: { name: string; room: string; phone: string; status: string }[], header: string[]) => toCsv([header, ...rows.map((r) => [r.room, r.name, r.status, r.phone])]);
+
+export function toCsv(lines: string[][]) {
   // A leading = + - or @ would run as a formula in a spreadsheet.
   const cell = (text: string) => `"${(/^[=+\-@]/.test(text) ? `'${text}` : text).replace(/"/g, '""')}"`;
-  return [header, ...rows.map((r) => [r.room, r.name, r.status, r.phone])].map((line) => line.map(cell).join(',')).join('\r\n');
+  return lines.map((line) => line.map(cell).join(',')).join('\r\n');
 }
 
 /* ---------- Curfew and roll call ---------- */
@@ -181,13 +207,14 @@ function editRollCall(db: DB, hostelId: ID, now: Date): RollCall {
 
 /** Residents outside the curfew zone, or not known, who have no leave running. */
 export function curfewList(db: DB, hostel: Hostel, now: Date) {
+  if (hostel.curfewOff) return [];
   return presenceBoard(db, hostel.id, now).filter(({ user, status }) => {
     if (status === 'hostel' || (status === 'campus' && hostel.curfewZone === 'campus')) return false;
     return !db.leaves.some((l) => l.userId === user.id && l.status === 'approved' && leaveCovers(l, now, curfewOf(db, l)));
   });
 }
 
-export const listOpensAt = (hostel: Hostel, now: Date) => new Date(at(nightOf(now), hostel.curfew).getTime() + hostel.graceMinutes * 60_000);
+export const listOpensAt = (hostel: Hostel, now: Date) => new Date(at(nightOf(now), curfewAt(hostel, nightOf(now))).getTime() + hostel.graceMinutes * 60_000);
 
 export function recordRollCall(db: DB, ctx: Ctx, userId: ID, result: RollResult, note = ''): 'reason' | 'notAllowed' | null {
   const { user, hostel } = desk(db, ctx);
@@ -201,6 +228,7 @@ export function recordRollCall(db: DB, ctx: Ctx, userId: ID, result: RollResult,
   }
   if (result === 'notReachable') {
     notify(db, ctx, staffOf(db, hostel.id, 'admin'), { kind: 'curfew', text: 'notReachable', params: { name: student.name, room: student.room ?? '', hostel: hostel.name } });
+    audit(db, ctx, { hostelId: hostel.id }, 'notReachable', student.name);
   }
   return null;
 }
@@ -221,7 +249,7 @@ export function startRandomCheck(db: DB, ctx: Ctx, random: () => number = Math.r
 
 /* ---------- Leave ---------- */
 
-export type DecideProblem = 'note' | 'guardian' | 'past' | 'notAllowed';
+export type DecideProblem = 'note' | 'guardian' | 'past' | 'notAllowed' | 'waitingAdmin';
 
 const leaveHere = (db: DB, ctx: Ctx, id: ID) => db.leaves.find((l) => l.id === id && l.hostelId === desk(db, ctx).hostel.id && l.status === 'requested');
 
@@ -230,12 +258,21 @@ export function decideLeave(db: DB, ctx: Ctx, id: ID, approve: boolean, note = '
   const leave = leaveHere(db, ctx, id);
   if (!leave) return 'notAllowed';
   if (!approve && !note.trim()) return 'note';
-  if (approve && leaveEnds(leave, hostel.curfew) <= ctx.now) return 'past';
+  if (approve && leaveEnds(leave, curfewOf(db, leave)) <= ctx.now) return 'past';
   if (approve && leave.guardian === 'waiting') return 'guardian';
+  const student = db.users.find((u) => u.id === leave.userId)!;
+  if (ctx.role === 'warden' && leave.wardenAgreed) return 'waitingAdmin';
+  if (approve && ctx.role === 'warden' && isLongLeave(db, leave)) {
+    leave.wardenAgreed = user.name;
+    notify(db, ctx, staffOf(db, hostel.id, 'admin'), { kind: 'leave', text: 'longLeave', params: { name: student.name, hostel: hostel.name } });
+    audit(db, ctx, { hostelId: hostel.id }, 'leaveAgreed', student.name);
+    return null;
+  }
   leave.status = approve ? 'approved' : 'rejected';
   leave.decidedBy = user.name;
   leave.note = note.trim() || undefined;
   notify(db, ctx, [leave.userId], { kind: 'leave', text: approve ? 'leaveApproved' : 'leaveRejected', params: { name: user.name } });
+  audit(db, ctx, { hostelId: hostel.id }, approve ? 'leaveApproved' : 'leaveRejected', student.name);
   return null;
 }
 
@@ -246,15 +283,16 @@ export function confirmGuardian(db: DB, ctx: Ctx, id: ID): 'notAllowed' | null {
   if (leave?.guardian !== 'waiting') return 'notAllowed';
   leave.guardian = 'confirmed';
   leave.guardianBy = user.name;
+  audit(db, ctx, { hostelId: leave.hostelId }, 'guardianLeave', db.users.find((u) => u.id === leave.userId)?.name ?? '');
   return null;
 }
 
 /* ---------- Complaints ---------- */
 
-/** Hours before a complaint is late. The admin can change these from Phase 4. */
+/** Hours before a complaint is late, until the admin changes them. */
 export const TIME_LIMITS: Record<ComplaintCategory, number> = { electrical: 48, plumbing: 48, cleaning: 24, mess: 24, internet: 48, furniture: 168, security: 12, roommate: 72, other: 72 };
 
-export const isLate = (c: Complaint, now: Date) => !['fixed', 'closed'].includes(complaintStatus(c, now)) && now.getTime() - Date.parse(c.createdAt) > TIME_LIMITS[c.category] * 3_600_000;
+export const isLate = (db: DB, c: Complaint, now: Date) => !['fixed', 'closed'].includes(complaintStatus(c, now)) && now.getTime() - Date.parse(c.createdAt) > institutionOf(db, c.hostelId).settings.complaintHours[c.category] * 3_600_000;
 
 const complaintHere = (db: DB, ctx: Ctx, id: ID) => {
   const c = db.complaints.find((x) => x.id === id && x.hostelId === desk(db, ctx).hostel.id);
@@ -337,6 +375,7 @@ export function allotBed(db: DB, ctx: Ctx, userId: ID, room: string, bed: string
   if (!student || student.student.stage === 'left') return 'notAllowed';
   if (bedStatus(db, hostel.id, room, bed, ctx.now).status !== 'vacant') return 'taken';
   place(student, room, bed, dayOf(ctx.now));
+  audit(db, ctx, { hostelId: hostel.id }, 'bedChanged', `${student.name}, ${room} ${bed}`);
   for (const r of db.roomRequests) {
     if (r.status === 'waitingWarden' && r.kind === 'change' && r.userId === userId) Object.assign(r, { status: 'approved', decidedBy: user.name });
     // A swap was agreed for the old room, so it no longer holds.
@@ -362,6 +401,7 @@ export function approveSwap(db: DB, ctx: Ctx, id: ID): 'notAllowed' | null {
   request.decidedBy = user.name;
   notify(db, ctx, [a.id], { kind: 'account', text: 'roomApproved', params: second });
   notify(db, ctx, [b.id], { kind: 'account', text: 'roomApproved', params: first });
+  audit(db, ctx, { hostelId: hostel.id }, 'bedsSwapped', `${a.name}, ${b.name}`);
   return null;
 }
 
@@ -384,7 +424,7 @@ interface HandoverInput {
 }
 
 export function checkIn(db: DB, ctx: Ctx, userId: ID, input: HandoverInput): 'notAllowed' | null {
-  const { user } = desk(db, ctx);
+  const { user, hostel } = desk(db, ctx);
   const student = studentHere(db, ctx, userId);
   if (student?.student.stage !== 'expected' || !student.room) return 'notAllowed';
   const profile = student.student;
@@ -392,12 +432,13 @@ export function checkIn(db: DB, ctx: Ctx, userId: ID, input: HandoverInput): 'no
   profile.items = [...input.items];
   profile.checkIn = { ...input, note: input.note.trim(), at: nowIso(ctx), by: user.name };
   profile.bedHistory = [{ room: student.room, bed: profile.bed, from: dayOf(ctx.now) }];
+  audit(db, ctx, { hostelId: hostel.id }, 'checkedIn', student.name);
   return null;
 }
 
 /** Frees the bed, ends app access and stops location tracking. The record is kept. */
 export function checkOut(db: DB, ctx: Ctx, userId: ID, input: HandoverInput): 'note' | 'notAllowed' | null {
-  const { user } = desk(db, ctx);
+  const { user, hostel } = desk(db, ctx);
   const student = residentHere(db, ctx, userId);
   if (!student) return 'notAllowed';
   const profile = student.student;
@@ -409,6 +450,7 @@ export function checkOut(db: DB, ctx: Ctx, userId: ID, input: HandoverInput): 'n
   if (current) current.to = dayOf(ctx.now);
   student.room = undefined;
   delete db.location[userId];
+  audit(db, ctx, { hostelId: hostel.id }, 'checkedOut', student.name);
   for (const l of db.leaves) if (l.userId === userId && l.status === 'requested') l.status = 'cancelled';
   for (const r of db.roomRequests) if ((r.userId === userId || r.otherId === userId) && (r.status === 'waitingOther' || r.status === 'waitingWarden')) r.status = 'cancelled';
   return null;
@@ -437,6 +479,7 @@ export function changeMenu(db: DB, ctx: Ctx, day: Day, meal: Meal, input: Dish[]
   if (everyWeek) db.menus[hostel.id][weekday(day)][meal] = dishes;
   else db.menuChanges.push({ hostelId: hostel.id, day, meal, dishes });
   notify(db, ctx, residentsOf(db, hostel.id).map((u) => u.id), { kind: 'menu', text: 'menuChanged', params: { hostel: hostel.name } });
+  audit(db, ctx, { hostelId: hostel.id }, 'menuChanged', dishes.map((d) => d.name).join(', '));
   return null;
 }
 
@@ -490,7 +533,7 @@ export interface NewPoll {
 
 export type PollProblem = 'question' | 'options' | 'closes' | 'turnout' | 'audience' | 'tooFewForSecret';
 
-const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+export const isTime = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
 /** The voter list is fixed here, when voting opens. */
 export function openPoll(db: DB, ctx: Ctx, input: NewPoll): PollProblem | null {
@@ -522,6 +565,7 @@ export function openPoll(db: DB, ctx: Ctx, input: NewPoll): PollProblem | null {
   const topic = db.topics.find((t) => t.id === input.topicId && t.hostelId === hostel.id);
   if (topic) topic.pollId = id;
   notify(db, ctx, eligible, { kind: 'vote', text: 'voteOpened', params: { question: input.question.trim() } });
+  audit(db, ctx, { hostelId: hostel.id }, 'voteOpened', input.question.trim());
   return null;
 }
 
@@ -530,6 +574,7 @@ export function cancelPoll(db: DB, ctx: Ctx, id: ID): 'hasVotes' | 'notAllowed' 
   if (!p) return 'notAllowed';
   if (p.voters.length) return 'hasVotes';
   p.cancelled = true;
+  audit(db, ctx, { hostelId: p.hostelId }, 'voteCancelled', p.question);
   const topic = db.topics.find((t) => t.pollId === id);
   if (topic) topic.pollId = undefined;
   return null;
@@ -544,7 +589,8 @@ export interface NewMeeting {
   day: Day;
   start: string;
   end: string;
-  audience: Audience;
+  /** Only an admin can call the wardens. */
+  audience: Audience | { kind: 'wardens' };
   pollId?: ID;
 }
 
@@ -557,7 +603,9 @@ export function callMeeting(db: DB, ctx: Ctx, input: NewMeeting): MeetingProblem
   if (!agenda.length) return 'agenda';
   if (!input.place.trim()) return 'place';
   if (!isDay(input.day) || !isTime(input.start) || !isTime(input.end) || input.end <= input.start || at(input.day, input.start) <= ctx.now) return 'time';
-  const invited = audienceIds(db, hostel.id, input.audience);
+  const staff = input.audience.kind === 'wardens';
+  if (staff && ctx.role !== 'admin') return 'audience';
+  const invited = input.audience.kind === 'wardens' ? staffOf(db, hostel.id, 'warden').filter((id) => id !== ctx.userId) : audienceIds(db, hostel.id, input.audience);
   if (!invited.length) return 'audience';
   db.meetings.push({
     id: ctx.newId('m'),
@@ -570,18 +618,30 @@ export function callMeeting(db: DB, ctx: Ctx, input: NewMeeting): MeetingProblem
     rsvps: {},
     attendance: [],
     invited: input.audience.kind === 'all' ? undefined : invited,
-    pollId: input.pollId,
+    staff: staff || undefined,
+    pollId: staff ? undefined : input.pollId,
   });
   notify(db, ctx, invited, { kind: 'meeting', text: 'meetingCalled', params: { title: input.title.trim() } });
+  audit(db, ctx, { hostelId: hostel.id }, 'meetingCalled', input.title.trim());
   return null;
 }
 
-const meetingHere = (db: DB, ctx: Ctx, id: ID) => db.meetings.find((m) => m.id === id && m.hostelId === desk(db, ctx).hostel.id && !m.cancelled);
+/** Only the admin runs a meeting with the wardens. */
+const meetingHere = (db: DB, ctx: Ctx, id: ID) => db.meetings.find((m) => m.id === id && m.hostelId === desk(db, ctx).hostel.id && !m.cancelled && (!m.staff || ctx.role === 'admin'));
+
+export function answerStaffMeeting(db: DB, ctx: Ctx, id: ID, reply: Rsvp, reason = ''): 'notAllowed' | 'reason' | null {
+  const m = db.meetings.find((x) => x.id === id && x.hostelId === desk(db, ctx).hostel.id && x.staff && !x.cancelled && x.invited?.includes(ctx.userId));
+  if (!m || meetingPhase(m, ctx.now) !== 'upcoming') return 'notAllowed';
+  if (reply === 'notComing' && !reason.trim()) return 'reason';
+  m.rsvps[ctx.userId] = reply === 'notComing' ? { reply, reason: reason.trim() } : { reply };
+  return null;
+}
 
 export function cancelMeeting(db: DB, ctx: Ctx, id: ID): 'notAllowed' | null {
   const m = meetingHere(db, ctx, id);
   if (!m || meetingPhase(m, ctx.now) !== 'upcoming') return 'notAllowed';
   m.cancelled = true;
+  audit(db, ctx, { hostelId: m.hostelId }, 'meetingCancelled', m.title);
   notify(db, ctx, m.invited ?? residentsOf(db, m.hostelId).map((u) => u.id), { kind: 'meeting', text: 'meetingCancelled', params: { title: m.title } });
   return null;
 }
@@ -617,6 +677,7 @@ export function postNotice(db: DB, ctx: Ctx, input: NewNotice): 'title' | 'body'
   db.notices.push({
     id: ctx.newId('o'),
     hostelId: hostel.id,
+    institutionId: hostel.institutionId,
     title: input.title.trim(),
     body: input.body.trim(),
     by: user.name,
@@ -628,6 +689,7 @@ export function postNotice(db: DB, ctx: Ctx, input: NewNotice): 'title' | 'body'
     audience: input.audience.kind === 'all' ? undefined : audience,
   });
   notify(db, ctx, audience, { kind: input.emergency ? 'emergency' : 'notice', text: input.emergency ? 'emergencyNotice' : 'noticePosted', params: { title: input.title.trim() } });
+  audit(db, ctx, { hostelId: hostel.id }, 'noticePosted', input.title.trim());
   return null;
 }
 
@@ -636,6 +698,7 @@ export function withdrawNotice(db: DB, ctx: Ctx, id: ID): 'notAllowed' | null {
   const n = db.notices.find((x) => x.id === id && x.hostelId === desk(db, ctx).hostel.id && !x.withdrawn);
   if (!n) return 'notAllowed';
   n.withdrawn = true;
+  audit(db, ctx, { hostelId: n.hostelId! }, 'noticeWithdrawn', n.title);
   return null;
 }
 

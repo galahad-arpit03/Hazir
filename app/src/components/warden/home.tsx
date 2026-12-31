@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 
-import { complaintStatus, isNight, leaveState, meetingPhase, TOPIC_THRESHOLD } from '@/data/student';
+import { complaintStatus, curfewAt, isNight, leaveState, meetingPhase, nightOf, TOPIC_THRESHOLD } from '@/data/student';
 import { curfewList, isLate, mealCount, presenceCounts, studentsOf, vacantBeds, waitingPhoneChanges, waitingRoomRequests } from '@/data/warden';
 import { MEALS } from '@/data/types';
 import { useT, type TKey } from '@/i18n';
@@ -28,8 +28,8 @@ export function WardenHome() {
   const tasks = [
     ...(night ? [task('desk.toCheck', toCheck, 'moon', 'danger', '/curfew')] : []),
     task('desk.overdue', leaves.filter((l) => leaveState(db, l, now) === 'overdue').length, 'alert-circle', 'danger', '/leave'),
-    task('desk.leaveRequests', leaves.filter((l) => l.status === 'requested').length, 'airplane', 'info', '/leave'),
-    task('desk.lateComplaints', complaints.filter((c) => isLate(c, now)).length, 'construct', 'danger', '/complaints'),
+    task('desk.leaveRequests', leaves.filter((l) => l.status === 'requested' && !l.wardenAgreed).length, 'airplane', 'info', '/leave'),
+    task('desk.lateComplaints', complaints.filter((c) => isLate(db, c, now)).length, 'construct', 'danger', '/complaints'),
     task('desk.newComplaints', complaints.filter((c) => ['new', 'reopened'].includes(complaintStatus(c, now))).length, 'construct', 'warning', '/complaints'),
     task('desk.arrivals', studentsOf(db, hostel.id).filter((u) => u.student.stage === 'expected').length, 'log-in', 'success', '/students?show=expected'),
     task('desk.roomRequests', waitingRoomRequests(db, hostel.id).length, 'swap-horizontal', 'info', '/beds'),
@@ -68,8 +68,9 @@ export function WardenHome() {
           subtitle={t('desk.cook', { count: mealCount(db, hostel.id, meal.day, meal.meal).eating })}
           onPress={() => router.push('/mess')}
         />
-        <ListItem icon="moon-outline" title={t('desk.curfewAt', { time: f.clock(hostel.curfew) })} onPress={() => router.push('/curfew')} />
-        <ListItem icon="bed-outline" title={t('desk.vacant', { count: vacantBeds(db, hostel.id, now).length })} onPress={() => router.push('/beds')} last />
+        <ListItem icon="moon-outline" title={hostel.curfewOff ? t('curfew.off') : t('desk.curfewAt', { time: f.clock(curfewAt(hostel, nightOf(now))) })} onPress={() => router.push('/curfew')} />
+        <ListItem icon="bed-outline" title={t('desk.vacant', { count: vacantBeds(db, hostel.id, now).length })} onPress={() => router.push('/beds')} last={!hostel.gateScan} />
+        {hostel.gateScan && <ListItem icon="qr-code-outline" title={t('gateScreen.open')} onPress={() => router.push(`/gate?hostel=${hostel.id}`)} last />}
       </List>
       {!wide && (
         <Section title={t('home.more')}>

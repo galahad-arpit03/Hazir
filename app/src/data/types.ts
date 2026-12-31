@@ -2,10 +2,47 @@ export type ID = string;
 export type Role = 'platform' | 'admin' | 'warden' | 'student';
 export type Language = 'en' | 'hi';
 
+export type InstitutionStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
 export interface Institution {
   id: ID;
   name: string;
   city: string;
+  status: InstitutionStatus;
+  /** The person who signed up. They become the first admin when the institution is approved. */
+  contact: { name: string; phone: string; email: string };
+  /** Beds they expect to manage, as told at sign-up. */
+  beds: number;
+  appliedAt: string;
+  decision?: { by: string; at: string; reason?: string };
+  /** The shared campus. Absent means hostels use only In hostel and Out. */
+  campus?: Boundary;
+  settings: InstitutionSettings;
+}
+
+export interface InstitutionSettings {
+  /** Hours before a complaint of each kind is late. */
+  complaintHours: Record<ComplaintCategory, number>;
+  /** Leave longer than this many days also needs the admin. null switches it off. */
+  longLeaveDays: number | null;
+  /** Leave types the admin added to the standard ones. */
+  extraLeaveTypes: string[];
+  /** A phone silent for this long becomes Unconfirmed. */
+  silentHours: number;
+  /** Entry and exit history is deleted after this many days. */
+  keepHistoryDays: number;
+}
+
+/** Metres from the top-left corner of the plan. Real map coordinates arrive with the location trial. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** A shape and the margin allowed outside it, never inside (README 6.1). */
+export interface Boundary {
+  points: Point[];
+  margin: number;
 }
 
 export interface Hostel {
@@ -13,6 +50,13 @@ export interface Hostel {
   institutionId: ID;
   name: string;
   curfew: string;
+  /** Off for hostels that do not check at night. */
+  curfewOff?: boolean;
+  /** A different time on some nights (0 is Sunday). */
+  curfewOther?: { time: string; nights: number[] };
+  boundary?: Boundary;
+  /** The admin lets this hostel's wardens add and change rooms. */
+  wardensSetRooms?: boolean;
   /** Where students must be at curfew (README section 7). */
   curfewZone: 'hostel' | 'campus';
   graceMinutes: number;
@@ -30,8 +74,10 @@ export interface Hostel {
 /** A role belongs to an assignment, not to the person, so one login can hold several. */
 export interface Assignment {
   role: Role;
-  /** Empty only for the platform role, which belongs to no hostel. */
+  /** Empty for the platform role, and for an admin who has not made a hostel yet. */
   hostelIds: ID[];
+  /** Admins only: they run the whole institution. */
+  institutionId?: ID;
 }
 
 export interface User {
@@ -67,7 +113,8 @@ export interface AppNotification {
   /** Text is stored as a key plus values, so it follows the reader's language. */
   text: 'leaveApproved' | 'menuChanged' | 'curfewReady' | 'leaveRequested' | 'complaintLate' | 'institutionWaiting' | 'phoneChange' | 'welcome' | 'complaintRaised' | 'privateReport' | 'topicSupported' | 'swapAsked' | 'roomChangeAsked'
     | 'leaveRejected' | 'complaintInProgress' | 'complaintFixed' | 'notReachable' | 'nightExit' | 'voteOpened' | 'meetingCalled' | 'meetingCancelled'
-    | 'noticePosted' | 'emergencyNotice' | 'roomApproved' | 'roomRejected' | 'phoneApproved' | 'phoneRejected' | 'guardianAgreed';
+    | 'noticePosted' | 'emergencyNotice' | 'roomApproved' | 'roomRejected' | 'phoneApproved' | 'phoneRejected' | 'guardianAgreed'
+    | 'longLeave' | 'reportReplied' | 'institutionApproved' | 'institutionReactivated' | 'hostelsChanged';
   params: Record<string, string>;
   at: string;
   read: boolean;
@@ -106,6 +153,7 @@ export interface DB {
   roomRequests: RoomRequest[];
   rooms: Room[];
   rollCalls: RollCall[];
+  audit: AuditEntry[];
   /** Kinds each person has muted. */
   muted: Record<ID, NotificationKind[]>;
 }
@@ -164,10 +212,12 @@ export interface LocationSetup {
 }
 
 export const LEAVE_TYPES = ['lateReturn', 'nightOut', 'homeVisit', 'medical', 'vacation'] as const;
-export type LeaveType = (typeof LEAVE_TYPES)[number];
+/** `other` is a type the admin added; its name is kept in `typeName`. */
+export type LeaveType = (typeof LEAVE_TYPES)[number] | 'other';
 
 export interface LeaveInput {
   type: LeaveType;
+  typeName?: string;
   from: string;
   to: string;
   /** Late return only. */
@@ -185,6 +235,8 @@ export interface Leave extends LeaveInput {
   requestedAt: string;
   guardian: 'notNeeded' | 'waiting' | 'confirmed';
   guardianBy?: string;
+  /** Long leave: the warden has agreed and the admin decides. */
+  wardenAgreed?: string;
   decidedBy?: string;
   note?: string;
 }
@@ -225,6 +277,8 @@ export interface PrivateReport {
   userId: ID | null;
   at: string;
   replies: { at: string; text: string }[];
+  /** The admin has finished with it. The student can still read the replies. */
+  closed?: boolean;
 }
 
 export const MEALS = ['breakfast', 'lunch', 'snacks', 'dinner'] as const;
@@ -286,6 +340,8 @@ export interface Meeting {
   attendance: ID[];
   /** Absent means the whole hostel. */
   invited?: ID[];
+  /** An admin's meeting with the wardens. Students never see it. */
+  staff?: boolean;
   cancelled?: boolean;
   pollId?: ID;
   minutes?: string;
@@ -294,8 +350,9 @@ export interface Meeting {
 
 export interface Notice {
   id: ID;
-  /** null means every hostel. */
+  /** null means every hostel of the institution. */
   hostelId: ID | null;
+  institutionId: ID;
   title: string;
   body: string;
   by: string;
@@ -350,4 +407,30 @@ export interface RollCall {
   /** Students picked for the random check. */
   random: ID[];
   entries: Record<ID, { result: RollResult; at: string; by: string; note?: string }>;
+}
+
+/* ---------- Audit ---------- */
+
+export const AUDIT_ACTIONS = [
+  'presenceCorrected', 'historyViewed', 'notReachable', 'leaveApproved', 'leaveRejected', 'leaveAgreed', 'guardianLeave', 'guardianConsent',
+  'studentInvited', 'invitationCancelled', 'studentsImported', 'checkedIn', 'checkedOut', 'promoted', 'bedChanged', 'bedsSwapped', 'feeChanged',
+  'phoneDecided', 'menuChanged', 'voteOpened', 'voteCancelled', 'meetingCalled', 'meetingCancelled', 'noticePosted', 'noticeWithdrawn',
+  'hostelCreated', 'hostelChanged', 'roomsAdded', 'roomChanged', 'roomRemoved', 'boundaryChanged', 'campusChanged', 'curfewChanged', 'settingsChanged',
+  'wardenInvited', 'wardenChanged', 'wardenRemoved', 'reportAnswered', 'reportClosed', 'listExported',
+  'institutionApproved', 'institutionRejected', 'institutionSuspended', 'institutionReactivated',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** Only added to, never changed. Private reports appear without their text or the student's name. */
+export interface AuditEntry {
+  id: ID;
+  at: string;
+  /** Kept as text, so the record still reads correctly after a person leaves. */
+  by: string;
+  role: Role;
+  institutionId: ID;
+  hostelId?: ID;
+  action: AuditAction;
+  /** Whom or what it was about. */
+  about: string;
 }

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { BED_TONE, useDesk } from '@/components/warden/desk';
 import { Badge, Button, Card, Chips, Row, Screen, Section, Sheet, Stack, Text } from '@/components/ui';
 import { approveSwap, bedStatus, rejectRoomRequest, roomsOf, setBedBlocked, waitingRoomRequests, type BedStatus } from '@/data/warden';
@@ -13,7 +13,7 @@ import { colors, radius, space, tones } from '@/theme';
 const KINDS: BedStatus[] = ['vacant', 'reserved', 'occupied', 'blocked'];
 
 function BedMap() {
-  const { db, run, now, hostel, done } = useDesk();
+  const { db, run, now, me, hostel, done } = useDesk();
   const t = useT();
   const [show, setShow] = useState<BedStatus | 'all'>('all');
   const [open, setOpen] = useState<Bed | null>(null);
@@ -25,7 +25,7 @@ function BedMap() {
   const selected = open && bedStatus(db, hostel.id, open.room, open.bed, now);
 
   return (
-    <Screen title={t('nav.beds')} back="/home" maxWidth={1080}>
+    <Screen title={t('nav.beds')} back="/home" maxWidth={1080} actions={(me.role === 'admin' || hostel.wardensSetRooms) && <Button label={t('nav.rooms')} icon="grid-outline" size="sm" variant="soft" onPress={() => router.push(`/rooms?hostel=${hostel.id}`)} />}>
       <Chips value={show} onChange={setShow} options={[{ value: 'all', label: t('common.all'), count: beds.length }, ...KINDS.map((value) => ({ value, label: t(`bed.${value}`), count: beds.filter((b) => b.status === value).length }))]} />
 
       {requests.length > 0 && (

@@ -86,7 +86,7 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => onChange(o.value)}
             style={[styles.segment, active && styles.segmentActive]}>
             <Text variant="smallStrong" color={active ? colors.ink : colors.muted} numberOfLines={1}>
@@ -124,8 +124,8 @@ export function Chips<T extends string>({
         return (
           <Pressable
             key={o.value}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
+            accessibilityRole="radio"
+            aria-checked={active}
             onPress={() => onChange(o.value)}
             style={[styles.chip, active && styles.chipActive]}>
             <Text variant="smallStrong" color={active ? colors.inverse : colors.text}>
@@ -161,7 +161,7 @@ export function ChoiceList<T extends string>({
             key={o.value}
             disabled={o.disabled}
             accessibilityRole="radio"
-            accessibilityState={{ checked: active, disabled: o.disabled }}
+            aria-checked={active} aria-disabled={o.disabled}
             onPress={() => onChange(o.value)}
             style={[
               styles.choice,
@@ -203,7 +203,7 @@ export function Toggle({
   return (
     <Pressable
       accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
+      aria-checked={value}
       onPress={() => onChange(!value)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}>
       <View style={{ flex: 1 }}>

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useDesk } from '@/components/warden/desk';
 import { Avatar, Badge, Button, Card, Chips, EmptyState, Field, List, ListItem, Screen, Section, useFeedback } from '@/components/ui';
 import { cancelInvitation, pendingInvitations, studentsOf, waitingPhoneChanges } from '@/data/warden';

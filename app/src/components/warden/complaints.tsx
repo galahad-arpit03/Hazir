@@ -15,7 +15,7 @@ export function WardenComplaints() {
   const t = useT();
   const f = useFormat();
   const [tab, setTab] = useState<'open' | 'done'>('open');
-  const all = db.complaints.filter((c) => c.hostelId === hostel.id).map((c) => ({ c, status: complaintStatus(c, now), late: isLate(c, now) }));
+  const all = db.complaints.filter((c) => c.hostelId === hostel.id).map((c) => ({ c, status: complaintStatus(c, now), late: isLate(db, c, now) }));
   const open = all.filter((x) => x.status !== 'fixed' && x.status !== 'closed');
   // Late ones first, then the oldest.
   const list = (tab === 'open' ? open : all.filter((x) => !open.includes(x))).sort((a, b) => Number(b.late) - Number(a.late) || a.c.createdAt.localeCompare(b.c.createdAt));

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { AudiencePicker, useDesk } from '@/components/warden/desk';
 import { Banner, Button, Card, Chips, DateField, Field, Row, Screen, Section, Stack, Toggle } from '@/components/ui';
 import { openPoll, type Audience, type PollProblem } from '@/data/warden';

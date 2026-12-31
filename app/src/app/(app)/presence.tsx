@@ -2,11 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { forRoles } from '@/components/coming-soon';
+import { AllPresence } from '@/components/admin/presence';
+import { forRoles } from '@/components/roles';
 import { PRESENCE_LOOK, useEventLine } from '@/components/student';
 import { useDesk } from '@/components/warden/desk';
 import { StatusCounts } from '@/components/warden/presence-parts';
 import { Avatar, Badge, Card, Chips, EmptyState, Field, IconButton, List, ListItem, Screen } from '@/components/ui';
+import { useMe } from '@/data/store';
 import { STATUSES, presenceBoard, presenceCounts, roomsOf } from '@/data/warden';
 import type { PresenceStatus } from '@/data/types';
 import { useT } from '@/i18n';
@@ -68,4 +70,8 @@ function PresenceBoard() {
   );
 }
 
-export default forRoles({ warden: PresenceBoard });
+function AdminPresence() {
+  return useMe()?.hostelId === 'all' ? <AllPresence /> : <PresenceBoard />;
+}
+
+export default forRoles({ warden: PresenceBoard, admin: AdminPresence });

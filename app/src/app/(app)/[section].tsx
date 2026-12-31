@@ -1,1 +1,1 @@
-export { ComingSoon as default } from '@/components/coming-soon';
+export { UnknownPage as default } from '@/components/roles';

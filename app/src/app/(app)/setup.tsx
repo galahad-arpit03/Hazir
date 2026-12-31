@@ -1,4 +1,4 @@
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Badge, Banner, Button, Card, List, ListItem, Screen, Section, Stack, Text, useFeedback, type IconName } from '@/components/ui';
 import { finishSetupCheck, giveConsent, locationSetup, presenceHistory, withdrawConsent } from '@/data/student';

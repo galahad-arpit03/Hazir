@@ -32,7 +32,7 @@ export function BedPicker({ value, onChange }: { value: Bed | null; onChange: (b
             .filter((b) => b.room === room)
             .map(({ bed }) => {
               const selected = value?.room === room && value.bed === bed;
-              return <Button key={bed} label={bed} size="sm" variant={selected ? 'primary' : 'secondary'} accessibilityLabel={t('bed.title', { room, bed })} accessibilityState={{ selected }} onPress={() => onChange({ room, bed })} />;
+              return <Button key={bed} label={bed} size="sm" variant={selected ? 'primary' : 'secondary'} accessibilityLabel={t('bed.title', { room, bed })} accessibilityRole="radio" aria-checked={selected} onPress={() => onChange({ room, bed })} />;
             })}
         </Row>
       ))}

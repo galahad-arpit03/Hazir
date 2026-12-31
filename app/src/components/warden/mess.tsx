@@ -109,7 +109,7 @@ function MenuForm({ day, meal, onDone }: { day: Day; meal: Meal; onDone: () => v
             <Row wrap>
               {ALLERGENS.map((a) => {
                 const on = d.allergens.includes(a);
-                return <Button key={a} label={t(`allergen.${a}`)} size="sm" icon={on ? 'checkmark' : undefined} variant={on ? 'primary' : 'secondary'} accessibilityState={{ selected: on }} onPress={() => edit(i, { allergens: on ? d.allergens.filter((x) => x !== a) : [...d.allergens, a] })} />;
+                return <Button key={a} label={t(`allergen.${a}`)} size="sm" icon={on ? 'checkmark' : undefined} variant={on ? 'primary' : 'secondary'} accessibilityRole="checkbox" aria-checked={on} onPress={() => edit(i, { allergens: on ? d.allergens.filter((x) => x !== a) : [...d.allergens, a] })} />;
               })}
             </Row>
             <Button label={t('common.remove')} size="sm" variant="ghost" style={{ alignSelf: 'flex-start' }} onPress={() => setDishes((old) => old.filter((_, n) => n !== i))} />

@@ -31,9 +31,9 @@ export const en = {
   'nav.beds': 'Beds',
   'nav.hostels': 'Hostels',
   'nav.privateReports': 'Private reports',
-  'nav.boundaries': 'Boundaries',
+  'nav.boundaries': 'Boundary and curfew',
   'nav.wardens': 'Wardens',
-  'nav.import': 'Import',
+  'nav.import': 'Import students',
   'nav.reports': 'Reports',
   'nav.audit': 'Audit log',
   'nav.institutions': 'Institutions',
@@ -101,13 +101,8 @@ export const en = {
   'switch.change': 'Change',
 
   'home.hello': 'Hello, {name}',
-  'home.unread': '{count} unread notifications',
-  'home.unreadOne': '1 unread notification',
   'home.open': 'Open',
-  'home.sections': 'Your sections',
 
-  'soon.title': 'Coming in Phase {phase}',
-  'soon.message': 'This section is planned but not built yet.',
 
   'notif.unread': '{count} unread',
   'notif.none': 'You are up to date',

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Share } from 'react-native';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { BedPicker, type Bed } from '@/components/warden/bed-picker';
 import { useDesk } from '@/components/warden/desk';
 import { Banner, Button, Card, Chips, Field, Screen, Section, Stack, Text, Toggle } from '@/components/ui';

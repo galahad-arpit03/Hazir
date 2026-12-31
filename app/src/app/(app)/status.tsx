@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { PRESENCE_LOOK, useEventLine, useStudent } from '@/components/student';
 import { Banner, Button, Card, Icon, List, ListItem, Row, Screen, Section, Stack, Text } from '@/components/ui';
 import { canTrack, locationSetup, presenceHistory, presenceOf, pretendCrossing } from '@/data/student';

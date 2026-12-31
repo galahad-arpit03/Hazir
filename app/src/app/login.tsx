@@ -77,6 +77,7 @@ export default function Login() {
       <Field label={t('login.contact')} value={contact} onChangeText={setContact} error={error} autoCapitalize="none" autoCorrect={false} autoComplete="username" onSubmitEditing={sendCode} />
       <Button label={t('login.sendCode')} size="lg" onPress={sendCode} />
       <Button label={t('login.haveInvite')} variant="secondary" icon="mail-open-outline" onPress={() => router.push('/invite')} />
+      <Button label={t('signup.title')} variant="ghost" onPress={() => router.push('/signup')} />
       <Button label={t('login.lostPhone')} variant="ghost" onPress={() => router.push('/recover')} />
     </PublicScreen>
   );

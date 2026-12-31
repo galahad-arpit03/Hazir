@@ -1,18 +1,18 @@
 import { useState } from 'react';
 
-import { leaveState } from '@/data/student';
+import { isLongLeave, leaveState } from '@/data/student';
 import type { Leave } from '@/data/types';
 import { confirmGuardian, decideLeave, type DecideProblem } from '@/data/warden';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
 import { call } from '@/lib/phone';
 import { colors } from '@/theme';
-import { LeaveBadge } from '../student';
+import { LeaveBadge, useLeaveType } from '../student';
 import { Badge, Banner, Button, Card, EmptyState, Field, Row, Screen, Segmented, Stack, Text } from '../ui';
 import { useDesk } from './desk';
 
 export function LeaveApprovals() {
-  const { db, now, hostel } = useDesk();
+  const { db, now, me, hostel } = useDesk();
   const t = useT();
   const [tab, setTab] = useState<'waiting' | 'out' | 'decided'>('waiting');
   const all = db.leaves.filter((l) => l.hostelId === hostel.id).map((l) => ({ l, state: leaveState(db, l, now) }));
@@ -23,7 +23,7 @@ export function LeaveApprovals() {
     decided: all.filter((x) => !['requested', 'out', 'overdue'].includes(x.state)).sort((a, b) => b.l.from.localeCompare(a.l.from)),
   };
   return (
-    <Screen title={t('nav.leave')} maxWidth={860}>
+    <Screen title={t('nav.leave')} back={me.role === 'admin' && '/home'} maxWidth={860}>
       <Segmented
         value={tab}
         onChange={setTab}
@@ -46,7 +46,8 @@ export function LeaveApprovals() {
 }
 
 function LeaveCard({ leave: l }: { leave: Leave }) {
-  const { db, run, now, done } = useDesk();
+  const { db, run, now, me, done } = useDesk();
+  const leaveType = useLeaveType();
   const t = useT();
   const f = useFormat();
   const [rejecting, setRejecting] = useState(false);
@@ -55,10 +56,11 @@ function LeaveCard({ leave: l }: { leave: Leave }) {
   const user = db.users.find((u) => u.id === l.userId);
   const guardian = user?.student?.guardian;
   const state = leaveState(db, l, now);
+  const toAdmin = me.role === 'warden' && isLongLeave(db, l);
   const decide = (approve: boolean) => {
     const found = run(decideLeave, l.id, approve, approve ? '' : note);
     if (found) return setProblem(found);
-    done(null, approve ? 'leave.state.approved' : 'leave.state.rejected');
+    done(null, !approve ? 'leave.state.rejected' : toAdmin ? 'desk.leave.sentToAdmin' : 'leave.state.approved');
   };
 
   return (
@@ -71,7 +73,7 @@ function LeaveCard({ leave: l }: { leave: Leave }) {
           <LeaveBadge state={state} />
         </Row>
         <Text>
-          {t(`leave.type.${l.type}`)}: {l.from === l.to ? f.day(l.from) : `${f.day(l.from)} – ${f.day(l.to)}`}
+          {leaveType(l)}: {l.from === l.to ? f.day(l.from) : `${f.day(l.from)} – ${f.day(l.to)}`}
           {l.returnTime ? `, ${t('leave.returnTime')} ${f.clock(l.returnTime)}` : ''}
         </Text>
         <Text>
@@ -93,8 +95,11 @@ function LeaveCard({ leave: l }: { leave: Leave }) {
             {guardian && <Button label={t('curfew.callGuardian')} size="sm" variant="secondary" onPress={() => call(guardian.phone)} />}
           </Row>
         )}
-        {state === 'requested' && (
+        {l.wardenAgreed && state === 'requested' && <Badge label={t('desk.leave.agreed', { name: l.wardenAgreed })} tone="info" icon="checkmark" />}
+        {state === 'requested' && l.wardenAgreed && me.role === 'warden' && <Text variant="small">{t('desk.leave.adminNext')}</Text>}
+        {state === 'requested' && !(l.wardenAgreed && me.role === 'warden') && (
           <>
+            {toAdmin && <Text variant="small">{t('desk.leave.long')}</Text>}
             {l.guardian === 'waiting' && guardian && (
               <>
                 <Banner tone="warning" icon="people-outline" title={t('desk.leave.guardianAsk', { name: `${guardian.name}, ${guardian.phone}` })} />

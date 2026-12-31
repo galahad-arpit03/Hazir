@@ -5,7 +5,7 @@ import { useNow } from '@/lib/format';
 import { colors, type Tone } from '@/theme';
 import { useFeedback, Chips, Section, Text } from '../ui';
 
-/** The hostel this warden is working in. Only for screens wrapped in `forRoles({ warden })`. */
+/** The one hostel being worked in, by its warden or an admin. Only for screens wrapped in `forRoles({ warden })`. */
 export function useDesk() {
   const { db, run } = useStore();
   const me = useMe();
@@ -13,10 +13,10 @@ export function useDesk() {
   const { toast } = useFeedback();
   const t = useT();
   const hostel = db.hostels.find((h) => h.id === me?.hostelId);
-  if (me?.role !== 'warden' || !hostel) throw new Error('Warden screens need the warden role');
+  if (!me || (me.role !== 'warden' && me.role !== 'admin') || !hostel) throw new Error('Warden screens need a staff role in one hostel');
   /** Shows a problem that has no field of its own on the screen. Returns true when the action worked. */
   const done = (problem: string | null, message?: TKey) => {
-    if (problem) toast(t('common.notAllowed'), 'danger');
+    if (problem) toast(t(problem === 'phoneInUse' ? 'recover.phoneTaken' : 'common.notAllowed'), 'danger');
     else if (message) toast(t(message));
     return !problem;
   };

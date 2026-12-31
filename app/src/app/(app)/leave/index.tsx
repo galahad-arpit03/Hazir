@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
-import { forRoles } from '@/components/coming-soon';
-import { LeaveBadge, useStudent } from '@/components/student';
+import { forRoles } from '@/components/roles';
+import { LeaveBadge, useLeaveType, useStudent } from '@/components/student';
 import { Button, Card, EmptyState, Row, Screen, Stack, Text, useFeedback } from '@/components/ui';
 import { LeaveApprovals } from '@/components/warden/leave';
 import { canCancelLeave, cancelLeave, leaveState } from '@/data/student';
@@ -14,6 +14,7 @@ function MyLeaves() {
   const { confirm, toast } = useFeedback();
   const t = useT();
   const f = useFormat();
+  const leaveType = useLeaveType();
   const leaves = db.leaves.filter((l) => l.userId === id).sort((a, b) => b.from.localeCompare(a.from));
 
   const cancel = async (leaveId: string) => {
@@ -34,7 +35,7 @@ function MyLeaves() {
           <Stack gap={space.sm}>
             <Row justify="space-between">
               <Text variant="h3" color={colors.ink}>
-                {t(`leave.type.${l.type}`)}
+                {leaveType(l)}
               </Text>
               <LeaveBadge state={leaveState(db, l, now)} />
             </Row>
@@ -50,6 +51,7 @@ function MyLeaves() {
                 {t('leave.guardianWaiting')}
               </Text>
             )}
+            {l.wardenAgreed && l.status === 'requested' && <Text variant="small">{t('leave.adminNext', { name: l.wardenAgreed })}</Text>}
             {l.decidedBy && (
               <Text variant="small" color={colors.muted}>
                 {t('leave.decidedBy', { name: l.decidedBy })}

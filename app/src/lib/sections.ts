@@ -7,27 +7,24 @@ export interface SectionInfo {
   label: TKey;
   icon: IconName;
   iconActive: IconName;
-  /** Build phase that delivers the real screen. Absent once it is built. */
-  phase?: 4;
+  /** For the bottom bar, when the label is too long for it. */
+  short?: TKey;
   /** Shown in the phone's bottom bar. */
   tab?: boolean;
+  /** Listed under "Set up" on the admin's home. */
+  setup?: boolean;
 }
 
-const s = (path: string, label: TKey, icon: string, phase?: SectionInfo['phase'], tab = false): SectionInfo => ({
-  path,
-  label,
-  icon: `${icon}-outline` as IconName,
-  iconActive: icon as IconName,
-  phase,
-  tab,
-});
+const s = (path: string, label: TKey, icon: string, more: Pick<SectionInfo, 'tab' | 'setup' | 'short'> = {}): SectionInfo => ({ path, label, icon: `${icon}-outline` as IconName, iconActive: icon as IconName, ...more });
+const tab = { tab: true };
+const setup = { setup: true };
 
 /** What each role can open. A section missing from a role's list cannot be opened by that role. */
 export const SECTIONS: Record<Role, SectionInfo[]> = {
   student: [
-    s('/status', 'nav.status', 'location', undefined, true),
-    s('/leave', 'nav.leave', 'airplane', undefined, true),
-    s('/mess', 'nav.mess', 'restaurant', undefined, true),
+    s('/status', 'nav.status', 'location', tab),
+    s('/leave', 'nav.leave', 'airplane', tab),
+    s('/mess', 'nav.mess', 'restaurant', tab),
     s('/complaints', 'nav.complaints', 'construct'),
     s('/notices', 'nav.notices', 'megaphone'),
     s('/votes', 'nav.votes', 'checkbox'),
@@ -36,9 +33,9 @@ export const SECTIONS: Record<Role, SectionInfo[]> = {
     s('/private-report', 'nav.privateReport', 'shield'),
   ],
   warden: [
-    s('/presence', 'nav.presence', 'people', undefined, true),
-    s('/curfew', 'nav.curfew', 'moon', undefined, true),
-    s('/leave', 'nav.leave', 'airplane', undefined, true),
+    s('/presence', 'nav.presence', 'people', tab),
+    s('/curfew', 'nav.curfew', 'moon', tab),
+    s('/leave', 'nav.leave', 'airplane', tab),
     s('/students', 'nav.students', 'school'),
     s('/beds', 'nav.beds', 'bed'),
     s('/complaints', 'nav.complaints', 'construct'),
@@ -48,14 +45,25 @@ export const SECTIONS: Record<Role, SectionInfo[]> = {
     s('/meetings', 'nav.meetings', 'calendar'),
   ],
   admin: [
-    s('/hostels', 'nav.hostels', 'business', 4, true),
-    s('/presence', 'nav.presence', 'people', 4, true),
-    s('/private-reports', 'nav.privateReports', 'shield', 4, true),
-    s('/boundaries', 'nav.boundaries', 'map', 4),
-    s('/wardens', 'nav.wardens', 'person-add', 4),
-    s('/import', 'nav.import', 'cloud-upload', 4),
-    s('/reports', 'nav.reports', 'bar-chart', 4),
-    s('/audit', 'nav.audit', 'document-text', 4),
+    s('/presence', 'nav.presence', 'people', tab),
+    s('/hostels', 'nav.hostels', 'business', tab),
+    s('/private-reports', 'nav.privateReports', 'shield', { tab: true, short: 'nav.privateShort' }),
+    s('/leave', 'nav.leave', 'airplane'),
+    s('/complaints', 'nav.complaints', 'construct'),
+    s('/students', 'nav.students', 'school'),
+    s('/beds', 'nav.beds', 'bed'),
+    s('/curfew', 'nav.curfew', 'moon'),
+    s('/mess', 'nav.mess', 'restaurant'),
+    s('/notices', 'nav.notices', 'megaphone'),
+    s('/votes', 'nav.votes', 'checkbox'),
+    s('/meetings', 'nav.meetings', 'calendar'),
+    s('/reports', 'nav.reports', 'bar-chart'),
+    s('/wardens', 'nav.wardens', 'person-add', setup),
+    s('/import', 'nav.import', 'cloud-upload', setup),
+    s('/rooms', 'nav.rooms', 'grid', setup),
+    s('/boundaries', 'nav.boundaries', 'map', setup),
+    s('/settings', 'nav.settings', 'settings', setup),
+    s('/audit', 'nav.audit', 'document-text', setup),
   ],
-  platform: [s('/institutions', 'nav.institutions', 'business', 4, true)],
+  platform: [s('/institutions', 'nav.institutions', 'business', tab)],
 };

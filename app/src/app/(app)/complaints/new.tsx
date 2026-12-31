@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { PhotoPicker } from '@/components/photos';
 import { useStudent } from '@/components/student';
 import { Banner, Button, Card, Chips, ChoiceList, Field, Screen, Section, Stack, useFeedback } from '@/components/ui';

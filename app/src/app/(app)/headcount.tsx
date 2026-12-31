@@ -1,17 +1,17 @@
-import { Platform, Share } from 'react-native';
-
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { PRESENCE_LOOK } from '@/components/student';
 import { useDesk } from '@/components/warden/desk';
 import { StatusCounts } from '@/components/warden/presence-parts';
 import { Badge, Banner, Button, List, ListItem, Screen, useFeedback } from '@/components/ui';
+import { recordExport } from '@/data/admin';
 import { headcountCsv, presenceBoard, presenceCounts } from '@/data/warden';
 import { useT } from '@/i18n';
 import { dayOf } from '@/lib/dates';
 import { useFormat } from '@/lib/format';
+import { saveCsv } from '@/lib/save-file';
 
 function Headcount() {
-  const { db, now, hostel } = useDesk();
+  const { db, run, now, hostel } = useDesk();
   const { toast } = useFeedback();
   const t = useT();
   const f = useFormat();
@@ -23,17 +23,8 @@ function Headcount() {
       [t('invite.room'), t('add.name'), `${hostel.name}, ${f.when(now.toISOString())}`, t('student.phone')],
     );
     try {
-      if (Platform.OS === 'web') {
-        // The byte-order mark makes Excel read Hindi correctly.
-        const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `headcount-${dayOf(now)}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
-      } else {
-        await Share.share({ message: csv });
-      }
+      await saveCsv(`headcount-${dayOf(now)}.csv`, csv);
+      run(recordExport, 'Emergency headcount');
     } catch {
       toast(t('head.error'), 'danger');
     }

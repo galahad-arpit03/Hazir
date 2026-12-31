@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { MissingPage } from '@/components/missing-page';
 import { BedPicker, type Bed } from '@/components/warden/bed-picker';
 import { useDesk } from '@/components/warden/desk';

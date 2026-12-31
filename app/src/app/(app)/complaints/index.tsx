@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { ComplaintBadge, useStudent } from '@/components/student';
 import { Button, Card, EmptyState, List, ListItem, Screen, Segmented } from '@/components/ui';
 import { WardenComplaints } from '@/components/warden/complaints';

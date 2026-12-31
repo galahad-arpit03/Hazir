@@ -64,7 +64,7 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
                 disabled={disabled}
                 accessibilityRole="button"
                 accessibilityLabel={f.date(d)}
-                accessibilityState={{ selected, disabled }}
+                aria-selected={selected} aria-disabled={disabled}
                 onPress={() => {
                   onChange(d);
                   setOpen(false);

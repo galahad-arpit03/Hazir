@@ -7,6 +7,7 @@ import { addDays, at, dayOf, isDay, weekday, type Day } from '../lib/dates.ts';
 import { isValidPhone } from './logic.ts';
 import type {
   AppNotification,
+  AuditAction,
   Complaint,
   ComplaintCategory,
   ComplaintStatus,
@@ -14,6 +15,7 @@ import type {
   Dish,
   Hostel,
   ID,
+  Institution,
   Leave,
   LeaveInput,
   LocationSetup,
@@ -49,7 +51,7 @@ function actor(db: DB, userId: ID): { user: User; hostel: Hostel } {
   const user = db.users.find((u) => u.id === userId);
   const hostelId = user?.assignments.find((a) => a.role === 'student')?.hostelIds[0];
   const hostel = db.hostels.find((h) => h.id === hostelId);
-  if (!user || !hostel || user.student?.stage === 'left') throw new Error('This action is for students only');
+  if (!user || !hostel || user.student?.stage === 'left' || institutionOf(db, hostel.id).status !== 'approved') throw new Error('This action is for students only');
   return { user, hostel };
 }
 
@@ -57,6 +59,18 @@ export const hostelOf = (db: DB, userId: ID) => actor(db, userId).hostel;
 
 export function notify(db: DB, ctx: Ctx, userIds: ID[], n: Pick<AppNotification, 'kind' | 'text' | 'params'>) {
   for (const userId of userIds) db.notifications.push({ ...n, id: ctx.newId('n'), userId, at: ctx.now.toISOString(), read: false });
+}
+
+export const institutionOf = (db: DB, hostelId: ID): Institution => {
+  const hostel = db.hostels.find((h) => h.id === hostelId);
+  return db.institutions.find((i) => i.id === hostel?.institutionId)!;
+};
+
+/** Records a staff action. `about` says whom or what, and must never carry a private report's content. */
+export function audit(db: DB, ctx: Ctx, where: { hostelId: ID } | { institutionId: ID }, action: AuditAction, about: string) {
+  const by = db.users.find((u) => u.id === ctx.userId)?.name ?? '';
+  const place = 'hostelId' in where ? { hostelId: where.hostelId, institutionId: institutionOf(db, where.hostelId).id } : where;
+  db.audit.push({ id: ctx.newId('a'), at: ctx.now.toISOString(), by, role: ctx.role!, ...place, action, about });
 }
 
 export const staffOf = (db: DB, hostelId: ID, role: 'warden' | 'admin') =>
@@ -67,7 +81,9 @@ export const staffOf = (db: DB, hostelId: ID, role: 'warden' | 'admin') =>
 const MORNING = 6;
 /** The evening a moment belongs to: 1 am on Tuesday is still Monday night. */
 export const nightOf = (now: Date): Day => (now.getHours() < MORNING ? addDays(dayOf(now), -1) : dayOf(now));
-export const isNight = (hostel: Hostel, now: Date) => now >= at(nightOf(now), hostel.curfew);
+/** The curfew time on one evening. */
+export const curfewAt = (hostel: Hostel, day: Day) => (hostel.curfewOther?.nights.includes(weekday(day)) ? hostel.curfewOther.time : hostel.curfew);
+export const isNight = (hostel: Hostel, now: Date) => now >= at(nightOf(now), curfewAt(hostel, nightOf(now)));
 
 export function locationSetup(db: DB, userId: ID): LocationSetup {
   const under18 = db.users.find((u) => u.id === userId)?.student?.under18;
@@ -137,7 +153,11 @@ export function scanGate(db: DB, ctx: Ctx, codeIsCurrent: boolean): 'off' | 'old
 
 /* ---------- Leave ---------- */
 
-export const curfewOf = (db: DB, leave: Leave) => db.hostels.find((h) => h.id === leave.hostelId)?.curfew ?? '21:30';
+/** Curfew on the evening the student is due back. */
+export function curfewOf(db: DB, leave: { hostelId: ID; to: Day }) {
+  const hostel = db.hostels.find((h) => h.id === leave.hostelId);
+  return hostel ? curfewAt(hostel, leave.to) : '21:30';
+}
 
 /** The moment the student should be back. */
 export const leaveEnds = (l: LeaveInput, curfew: string) => at(l.to, l.type === 'lateReturn' ? l.returnTime : curfew);
@@ -153,12 +173,22 @@ export function leaveState(db: DB, l: Leave, now: Date): LeaveState {
   return now >= at(l.from) && zone === 'out' ? 'out' : 'approved';
 }
 
-export type LeaveProblem = 'dates' | 'past' | 'time' | 'destination' | 'reason' | 'contact' | 'overlap';
+export const leaveDays = (l: LeaveInput) => Math.round((at(l.to, '12:00').getTime() - at(l.from, '12:00').getTime()) / (24 * HOUR)) + 1;
+
+/** Long leave needs the admin after the warden, when the institution asks for it. */
+export function isLongLeave(db: DB, l: Leave) {
+  const limit = institutionOf(db, l.hostelId).settings.longLeaveDays;
+  return limit !== null && leaveDays(l) > limit;
+}
+
+export type LeaveProblem = 'type' | 'dates' | 'past' | 'time' | 'destination' | 'reason' | 'contact' | 'overlap';
 
 export function checkLeave(db: DB, userId: ID, input: LeaveInput, now: Date): LeaveProblem | null {
+  const hostel = hostelOf(db, userId);
+  if (input.type === 'other' && !institutionOf(db, hostel.id).settings.extraLeaveTypes.includes(input.typeName ?? '')) return 'type';
   if (!isDay(input.from) || !isDay(input.to) || input.to < input.from) return 'dates';
   if (input.type === 'lateReturn' && (input.to !== input.from || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.returnTime ?? ''))) return 'time';
-  if (input.from < dayOf(now) || leaveEnds(input, hostelOf(db, userId).curfew) <= now) return 'past';
+  if (input.from < dayOf(now) || leaveEnds(input, curfewAt(hostel, input.to)) <= now) return 'past';
   if (!input.destination.trim()) return 'destination';
   if (!input.reason.trim()) return 'reason';
   if (!isValidPhone(input.contact)) return 'contact';
@@ -172,6 +202,7 @@ export function requestLeave(db: DB, ctx: Ctx, input: LeaveInput): LeaveProblem 
   const { user, hostel } = actor(db, ctx.userId);
   db.leaves.push({
     ...input,
+    typeName: input.type === 'other' ? input.typeName : undefined,
     returnTime: input.type === 'lateReturn' ? input.returnTime : undefined,
     destination: input.destination.trim(),
     reason: input.reason.trim(),
@@ -382,7 +413,7 @@ export const meetingPhase = (m: Meeting, now: Date): MeetingPhase => (now > new 
 
 export const visibleMeetings = (db: DB, userId: ID) => {
   const { hostel } = actor(db, userId);
-  return db.meetings.filter((m) => m.hostelId === hostel.id && !m.cancelled && (!m.invited || m.invited.includes(userId)));
+  return db.meetings.filter((m) => m.hostelId === hostel.id && !m.cancelled && !m.staff && (!m.invited || m.invited.includes(userId)));
 };
 const myMeeting = (db: DB, ctx: Ctx, id: ID) => visibleMeetings(db, ctx.userId).find((m) => m.id === id);
 
@@ -408,7 +439,7 @@ export function attendMeeting(db: DB, ctx: Ctx, id: ID, codeIsCurrent: boolean):
 export function visibleNotices(db: DB, userId: ID): Notice[] {
   const { hostel } = actor(db, userId);
   const rank = (n: Notice) => (n.emergency ? 2 : n.pinned ? 1 : 0);
-  return db.notices.filter((n) => !n.withdrawn && (n.hostelId === null || n.hostelId === hostel.id) && (!n.audience || n.audience.includes(userId))).sort((a, b) => rank(b) - rank(a) || b.at.localeCompare(a.at));
+  return db.notices.filter((n) => !n.withdrawn && (n.hostelId === null ? n.institutionId === hostel.institutionId : n.hostelId === hostel.id) && (!n.audience || n.audience.includes(userId))).sort((a, b) => rank(b) - rank(a) || b.at.localeCompare(a.at));
 }
 
 export function markNoticeRead(db: DB, ctx: Ctx, id: ID): null {

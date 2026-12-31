@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { MissingPage } from '@/components/missing-page';
 import { WardenComplaint } from '@/components/warden/complaint';
 import { Photos } from '@/components/photos';

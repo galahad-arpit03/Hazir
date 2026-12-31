@@ -1,17 +1,16 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { useState } from 'react';
 
 import { meetingPhase, type MeetingPhase } from '@/data/student';
 import type { Meeting, Rsvp } from '@/data/types';
-import { cancelMeeting, saveMinutes } from '@/data/warden';
+import { answerStaffMeeting, cancelMeeting, saveMinutes } from '@/data/warden';
 import { useT } from '@/i18n';
 import { editing } from '@/lib/editing';
 import { addDays, dayOf } from '@/lib/dates';
 import { useFormat } from '@/lib/format';
 import { colors, space } from '@/theme';
 import { Badge, Banner, Button, Card, DateField, EmptyState, Field, Row, Screen, Section, Sheet, Stack, Text, useFeedback } from '../ui';
+import { ChangingCode } from '../changing-code';
 import { useDesk } from './desk';
 
 const PHASES: MeetingPhase[] = ['now', 'upcoming', 'past'];
@@ -44,13 +43,25 @@ export function WardenMeetings() {
 }
 
 function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPhase }) {
-  const { db, run, done } = useDesk();
+  const { db, run, me, done } = useDesk();
   const { confirm } = useFeedback();
   const t = useT();
   const f = useFormat();
   const [sheet, setSheet] = useState<'code' | 'minutes' | null>(null);
   const replies = Object.entries(m.rsvps);
   const count = (reply: Rsvp) => replies.filter(([, r]) => r.reply === reply).length;
+  /** Only the admin runs a meeting with the wardens; the wardens reply to it. */
+  const mayRun = !m.staff || me.role === 'admin';
+  const mustReply = !!m.staff && !!m.invited?.includes(me.user.id);
+  const mine = m.rsvps[me.user.id];
+  const [reason, setReason] = useState('');
+  const [declining, setDeclining] = useState(false);
+  const answer = (reply: Rsvp) => {
+    const problem = run(answerStaffMeeting, m.id, reply, reason);
+    if (problem === 'reason') return setDeclining(true);
+    setDeclining(false);
+    done(problem, 'common.saved');
+  };
   const refusals = replies.filter(([, r]) => r.reason);
 
   return (
@@ -64,6 +75,7 @@ function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPh
             {f.when(m.startsAt)} – {f.time(new Date(m.endsAt))} · {m.place}
           </Text>
         </Stack>
+        {m.staff && <Badge label={t('meet.wardensOnly')} tone="info" icon="people" />}
         <Text>{m.agenda.map((a) => `• ${a}`).join('\n')}</Text>
         {phase === 'upcoming' ? (
           <>
@@ -73,7 +85,17 @@ function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPh
                 {db.users.find((u) => u.id === id)?.name}: {r.reason}
               </Text>
             ))}
-            <Button
+            {mustReply && (
+              <>
+                {declining && <Field label={t('common.reason')} value={reason} onChangeText={setReason} error={reason.trim() ? undefined : t('common.reasonNeeded')} />}
+                <Row wrap>
+                  {(['coming', 'maybe', 'notComing'] as const).map((reply) => (
+                    <Button key={reply} label={t(`meeting.${reply}`)} size="sm" variant={mine?.reply === reply ? 'primary' : 'secondary'} accessibilityRole="radio" aria-checked={mine?.reply === reply} onPress={() => answer(reply)} />
+                  ))}
+                </Row>
+              </>
+            )}
+            {mayRun && <Button
               label={t('meet.cancel')}
               size="sm"
               variant="ghost"
@@ -81,11 +103,11 @@ function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPh
               onPress={async () => {
                 if (await confirm({ title: t('meet.cancel'), message: t('meet.cancelMessage'), confirmLabel: t('meet.cancel'), cancelLabel: t('leave.keep'), destructive: true })) done(run(cancelMeeting, m.id));
               }}
-            />
+            />}
           </>
         ) : (
           <>
-            <Badge label={t('meet.present', { count: m.attendance.length })} tone="success" />
+            {!m.staff && <Badge label={t('meet.present', { count: m.attendance.length })} tone="success" />}
             {m.minutes && <Text>{m.minutes}</Text>}
             {m.actions?.map((a) => (
               <Text key={a.text} variant="small">
@@ -93,39 +115,20 @@ function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPh
               </Text>
             ))}
             <Row wrap>
-              {phase === 'now' && <Button label={t('meet.showCode')} icon="qr-code-outline" size="sm" onPress={() => setSheet('code')} />}
-              <Button label={t(m.minutes ? 'meet.editMinutes' : 'meet.minutes')} size="sm" variant="secondary" onPress={() => setSheet('minutes')} />
+              {phase === 'now' && !m.staff && <Button label={t('meet.showCode')} icon="qr-code-outline" size="sm" onPress={() => setSheet('code')} />}
+              {mayRun && <Button label={t(m.minutes ? 'meet.editMinutes' : 'meet.minutes')} size="sm" variant="secondary" onPress={() => setSheet('minutes')} />}
             </Row>
           </>
         )}
       </Stack>
       <Sheet visible={sheet === 'code'} onClose={() => setSheet(null)} title={m.title}>
-        <AttendanceCode meetingId={m.id} />
+        <ChangingCode name={m.id}>{(seconds) => <Text align="center">{t('meet.codeHint', { seconds })}</Text>}</ChangingCode>
+        <Banner tone="neutral" icon="flask-outline" title={t('common.sampleOnly')} message={t('meet.sample')} />
       </Sheet>
       <Sheet visible={sheet === 'minutes'} onClose={() => setSheet(null)} title={t('meet.minutes')}>
         <MinutesForm meeting={m} onDone={() => setSheet(null)} />
       </Sheet>
     </Card>
-  );
-}
-
-const CODE_SECONDS = 30;
-
-/** Changes every 30 seconds. Sample only: real codes must be signed by the server so they cannot be made up. */
-function AttendanceCode({ meetingId }: { meetingId: string }) {
-  const t = useT();
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const seconds = Math.floor(now / 1000);
-  return (
-    <View style={{ alignItems: 'center', gap: space.lg }}>
-      <QRCode value={`hazir-sample:${meetingId}:${Math.floor(seconds / CODE_SECONDS)}`} size={240} color={colors.ink} />
-      <Text align="center">{t('meet.codeHint', { seconds: CODE_SECONDS - (seconds % CODE_SECONDS) })}</Text>
-      <Banner tone="neutral" icon="flask-outline" title={t('common.sampleOnly')} message={t('meet.sample')} />
-    </View>
   );
 }
 

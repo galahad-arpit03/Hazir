@@ -15,7 +15,7 @@ type Mutable = Exclude<NotificationKind, 'emergency' | 'account'>;
 const KINDS: Record<Role, Mutable[]> = {
   student: ['leave', 'curfew', 'complaint', 'menu', 'notice', 'vote', 'meeting'],
   warden: ['leave', 'curfew', 'complaint', 'notice', 'vote'],
-  admin: ['complaint', 'notice'],
+  admin: ['leave', 'curfew', 'complaint'],
   platform: [],
 };
 
@@ -51,7 +51,7 @@ export default function More() {
           {me.user.assignments.map((a) => (
             <Badge
               key={a.role}
-              label={`${t(`role.${a.role}`)} · ${a.hostelIds.map((hostelId) => nameOf({ role: a.role, hostelId })).join(', ') || t('switch.platform')}`}
+              label={`${t(`role.${a.role}`)} · ${a.hostelIds.map((hostelId) => nameOf({ role: a.role, hostelId })).join(', ') || (a.role === 'platform' ? t('switch.platform') : t('switch.all'))}`}
               tone={a.role === me.role ? 'brand' : 'neutral'}
               dot={false}
             />

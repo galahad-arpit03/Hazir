@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { PRESENCE_LOOK } from '@/components/student';
 import { useDesk } from '@/components/warden/desk';
 import { Badge, Banner, Button, Card, EmptyState, Field, List, ListItem, Row, Screen, Section, Sheet, Stack, Text, useFeedback } from '@/components/ui';
-import { isNight, presenceOf } from '@/data/student';
+import { curfewAt, isNight, nightOf, presenceOf } from '@/data/student';
 import { curfewList, listOpensAt, recordRollCall, residentsOf, startRandomCheck, tonight } from '@/data/warden';
 import type { RollResult, User } from '@/data/types';
 import { useT, type TKey } from '@/i18n';
@@ -17,7 +17,7 @@ import { colors } from '@/theme';
 const RESULT_TONE = { seen: 'success', late: 'warning', notReachable: 'danger', notFound: 'danger' } as const;
 
 function Curfew() {
-  const { db, run, now, hostel, done } = useDesk();
+  const { db, run, now, me, hostel, done } = useDesk();
   const { confirm, toast } = useFeedback();
   const t = useT();
   const f = useFormat();
@@ -50,9 +50,10 @@ function Curfew() {
   };
 
   return (
-    <Screen title={t('nav.curfew')} subtitle={t(`curfew.zone.${hostel.curfewZone}`, { time: f.clock(hostel.curfew) })} maxWidth={860}>
-      {!night && <Banner tone="info" icon="time-outline" title={t('curfew.preview')} />}
-      {night && now < opens && <Banner tone="warning" icon="hourglass-outline" title={t('curfew.grace', { time: f.time(opens) })} />}
+    <Screen title={t('nav.curfew')} back={me.role === 'admin' && '/home'} subtitle={hostel.curfewOff ? undefined : t(`curfew.zone.${hostel.curfewZone}`, { time: f.clock(curfewAt(hostel, nightOf(now))) })} maxWidth={860}>
+      {hostel.curfewOff && <Banner tone="neutral" icon="moon-outline" title={t('curfew.off')} />}
+      {!night && !hostel.curfewOff && <Banner tone="info" icon="time-outline" title={t('curfew.preview')} />}
+      {night && !hostel.curfewOff && now < opens && <Banner tone="warning" icon="hourglass-outline" title={t('curfew.grace', { time: f.time(opens) })} />}
 
       <Section title={`${t('curfew.listTitle')} (${list.length})`}>
         {list.length === 0 && (

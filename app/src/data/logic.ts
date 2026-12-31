@@ -1,5 +1,5 @@
 /** Rules as plain functions, so the backend can use them unchanged later. */
-import type { DB, ID, Invitation, NotificationKind, Role, Session, User } from './types.ts';
+import type { DB, ID, Institution, Invitation, NotificationKind, Role, Session, User } from './types.ts';
 
 /** Keeps the last 10 digits, so "+91 98200 11111" and "9820011111" match. */
 export function normalizePhone(input: string): string {
@@ -25,15 +25,25 @@ export interface Context {
   hostelId: Session['hostelId'];
 }
 
-/** Every role and hostel a person can switch to. Admins with several hostels also get a combined view. */
+/** Every role and hostel a person can switch to. Admins also get a combined view, unless they run exactly one hostel. */
 export function contextsFor(user: User): Context[] {
   return user.assignments.flatMap((a): Context[] => {
     if (a.role === 'student' && user.student?.stage === 'left') return [];
     if (a.role === 'platform') return [{ role: a.role, hostelId: null }];
     const each = a.hostelIds.map((hostelId) => ({ role: a.role, hostelId }));
-    return a.role === 'admin' && each.length > 1 ? [{ role: a.role, hostelId: 'all' }, ...each] : each;
+    return a.role === 'admin' && each.length !== 1 ? [{ role: a.role, hostelId: 'all' }, ...each] : each;
   });
 }
+
+/** The institution a person works or lives in with this role. The platform role belongs to none. */
+export function institutionFor(db: DB, user: User, role: Role): Institution | undefined {
+  const a = user.assignments.find((x) => x.role === role);
+  const id = a?.institutionId ?? db.hostels.find((h) => h.id === a?.hostelIds[0])?.institutionId;
+  return db.institutions.find((i) => i.id === id);
+}
+
+/** Suspending an institution stops all work in it. Nothing is deleted, and its admin can still export. */
+export const mayWork = (db: DB, user: User, role: Role) => role === 'platform' || institutionFor(db, user, role)?.status === 'approved';
 
 export const sameContext = (a: Context, b: Context) => a.role === b.role && a.hostelId === b.hostelId;
 
@@ -49,6 +59,8 @@ export function checkInvitation(db: DB, code: string, now: Date): { invitation: 
   if (invitation.status === 'accepted') return { problem: 'used' };
   if (invitation.status === 'cancelled') return { problem: 'cancelled' };
   if (new Date(invitation.expiresAt) <= now) return { problem: 'expired' };
+  const hostel = db.hostels.find((h) => invitation.hostelIds.includes(h.id));
+  if (db.institutions.find((i) => i.id === hostel?.institutionId)?.status !== 'approved') return { problem: 'cancelled' };
   return { invitation };
 }
 

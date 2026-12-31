@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { acceptInvitation, canMute, canUse, contextsFor, findAccount, isValidPhone, normalizePhone, phoneChangeApprovers, visibleNotifications, type Context, type InvitationProblem } from './logic';
+import { acceptInvitation, canMute, canUse, contextsFor, findAccount, institutionFor, isValidPhone, normalizePhone, phoneChangeApprovers, visibleNotifications, type Context, type InvitationProblem } from './logic';
+import { checkSignUp, signUp, type SignUp, type SignUpProblem } from './platform';
 import type { Ctx } from './student';
 import { DEMO_CODE, createSeed } from './seed';
 import type { AppNotification, DB, ID, Language, NotificationKind, Session, User } from './types';
@@ -10,7 +11,7 @@ import type { AppNotification, DB, ID, Language, NotificationKind, Session, User
  * Phase 1 to 5: sample data kept on this device. In Phase 6 the functions below become calls to
  * the backend; screens use only this file, so they should not need to change.
  */
-const STORAGE_KEY = 'hazir.v3';
+const STORAGE_KEY = 'hazir.v4';
 
 interface Saved {
   db: DB;
@@ -31,7 +32,9 @@ interface Store {
   switchContext: (context: Context) => void;
   join: (code: string, phone: string) => InvitationProblem | null;
   requestPhoneChange: (email: string, code: string, newPhone: string) => 'badCode' | 'badPhone' | 'taken' | null;
-  /** Runs a student action (data/student.ts) as the signed-in person and returns its problem, if any. */
+  /** Checks the details, or with a code verifies the email and sends the request. */
+  register: (input: SignUp, code?: string) => SignUpProblem | 'badCode' | null;
+  /** Runs an action from the rule files as the signed-in person and returns its problem, if any. */
   run: <A extends unknown[], R>(action: (db: DB, ctx: Ctx, ...args: A) => R, ...args: A) => R;
   markRead: (id: ID) => void;
   markAllRead: () => void;
@@ -58,6 +61,14 @@ const withoutBrowserPhotos = (user: User): User => {
   };
 };
 
+/** Roles and hostels can change while someone is signed in, so a view they no longer hold becomes their first one. */
+function validSession(db: DB, session: Session | null): Session | null {
+  const user = session && db.users.find((u) => u.id === session.userId);
+  if (!user || canUse(user, session)) return user ? session : null;
+  const first = contextsFor(user)[0];
+  return first ? { userId: user.id, ...first } : null;
+}
+
 async function load(): Promise<Partial<Saved>> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -65,8 +76,7 @@ async function load(): Promise<Partial<Saved>> {
     const saved = JSON.parse(raw) as Saved;
     // Sample dates are relative to today, so a new day starts fresh. The language is kept.
     if (saved.day !== dayOf(new Date())) return { language: saved.language };
-    const user = saved.db.users.find((u) => u.id === saved.session?.userId);
-    return { ...saved, session: saved.session && user && canUse(user, saved.session) ? saved.session : null };
+    return saved;
   } catch {
     return {};
   }
@@ -83,7 +93,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
 function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: ReactNode }) {
   const [db, setDb] = useState<DB>(() => saved.db ?? createSeed(new Date()));
-  const [session, setSession] = useState<Session | null>(saved.session ?? null);
+  const [stored, setSession] = useState<Session | null>(saved.session ?? null);
+  const session = useMemo(() => validSession(db, stored), [db, stored]);
   const [language, setLanguage] = useState<Language>(saved.language ?? 'en');
   const dbRef = useRef(db);
 
@@ -161,6 +172,11 @@ function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: Rea
         });
         return null;
       },
+      register: (input, code) => {
+        if (code === undefined) return checkSignUp(dbRef.current, input);
+        if (code.trim() !== DEMO_CODE) return 'badCode';
+        return change((draft) => signUp(draft, { now: new Date(), newId }, input));
+      },
       run: (action, ...args) =>
         change((draft) => {
           if (!session) throw new Error('Sign in first');
@@ -205,8 +221,9 @@ export function useMe() {
     const user = db.users.find((u) => u.id === session?.userId);
     if (!session || !user) return null;
     const held = user.assignments.find((a) => a.role === session.role)?.hostelIds ?? [];
+    const institution = institutionFor(db, user, session.role);
     const hostels = db.hostels.filter((h) => (session.hostelId === 'all' ? held.includes(h.id) : h.id === session.hostelId));
     const notifications = visibleNotifications(db, user.id);
-    return { user, role: session.role, hostelId: session.hostelId, hostels, contexts: contextsFor(user), notifications, unread: notifications.filter((n) => !n.read).length };
+    return { user, role: session.role, hostelId: session.hostelId, institution, hostels, contexts: contextsFor(user), notifications, unread: notifications.filter((n) => !n.read).length };
   }, [db, session]);
 }

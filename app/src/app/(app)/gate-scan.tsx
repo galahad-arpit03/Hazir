@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { PRESENCE_LOOK, useStudent } from '@/components/student';
 import { Banner, Button, Card, EmptyState, Screen, Stack } from '@/components/ui';
 import { presenceOf, scanGate } from '@/data/student';

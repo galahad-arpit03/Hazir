@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Badge, Banner, Button, Card, EmptyState, Field, Row, Screen, Section, Stack, Text, useFeedback } from '@/components/ui';
 import { WardenMeetings } from '@/components/warden/meetings';
@@ -81,7 +81,7 @@ function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPh
             <Text variant="smallStrong">{t('meeting.reply')}</Text>
             <Row wrap>
               {REPLIES.map((reply) => (
-                <Button key={reply} label={t(`meeting.${reply}`)} size="sm" variant={mine?.reply === reply ? 'primary' : 'secondary'} accessibilityState={{ selected: mine?.reply === reply }} onPress={() => answer(reply)} />
+                <Button key={reply} label={t(`meeting.${reply}`)} size="sm" variant={mine?.reply === reply ? 'primary' : 'secondary'} accessibilityRole="radio" aria-checked={mine?.reply === reply} onPress={() => answer(reply)} />
               ))}
             </Row>
             {refusing && (

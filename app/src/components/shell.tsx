@@ -17,6 +17,7 @@ interface NavItem {
   icon: IconName;
   iconActive: IconName;
   tab?: boolean;
+  short?: TKey;
 }
 
 const HOME: NavItem = { path: '/home', label: 'nav.home', icon: 'home-outline', iconActive: 'home', tab: true };
@@ -90,7 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Pressable
                 key={item.path}
                 accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
+                aria-selected={active}
                 accessibilityLabel={t(item.label)}
                 onPress={() => router.navigate(item.path as Href)}
                 style={styles.tab}>
@@ -98,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Icon name={active ? item.iconActive : item.icon} size={22} color={active ? colors.brand : colors.muted} />
                 </View>
                 <Text variant="caption" color={active ? colors.brand : colors.muted} numberOfLines={1}>
-                  {t(item.label)}
+                  {t(item.short ?? item.label)}
                 </Text>
               </Pressable>
             );
@@ -114,7 +115,7 @@ function SidebarItem({ item, active, badge }: { item: NavItem; active: boolean; 
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityState={{ selected: active }}
+      aria-selected={active}
       onPress={() => router.navigate(item.path as Href)}
       style={({ pressed }) => [styles.navItem, pressed && { backgroundColor: colors.surfaceAlt }, active && { backgroundColor: colors.brandSoft }]}>
       <Icon name={active ? item.iconActive : item.icon} size={20} color={active ? colors.brand : colors.muted} />

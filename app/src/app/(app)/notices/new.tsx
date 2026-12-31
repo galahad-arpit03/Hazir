@@ -1,33 +1,53 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { useOffice } from '@/components/admin/office';
+import { forRoles } from '@/components/roles';
 import { AudiencePicker, useDesk } from '@/components/warden/desk';
 import { Banner, Button, Card, Field, Screen, Stack, Toggle, useFeedback } from '@/components/ui';
-import { postNotice, type Audience } from '@/data/warden';
+import { postToAll } from '@/data/admin';
+import { useMe } from '@/data/store';
+import { postNotice, type Audience, type NewNotice } from '@/data/warden';
 import { useT } from '@/i18n';
 import { editing } from '@/lib/editing';
 
-function NewNoticeScreen() {
-  const { run, done } = useDesk();
-  const { confirm } = useFeedback();
+type NoticeProblem = ReturnType<typeof postNotice>;
+type Draft = Pick<NewNotice, 'title' | 'body' | 'pinned' | 'mustRead' | 'emergency'>;
+
+/** One hostel, with a choice of floor or year. */
+function HostelNotice() {
+  const { run } = useDesk();
+  const [audience, setAudience] = useState<Audience>({ kind: 'all' });
+  return <NoticeForm send={(draft) => run(postNotice, { ...draft, audience })} picker={(edit) => <AudiencePicker value={audience} onChange={edit(setAudience)} />} />;
+}
+
+/** Every hostel at once. */
+function NoticeToAll() {
+  const { run } = useOffice();
+  const t = useT();
+  return <NoticeForm send={(draft) => run(postToAll, draft)} picker={() => <Banner icon="business-outline" title={t('post.toAll')} />} />;
+}
+
+function NoticeForm({ send, picker }: { send: (draft: Draft) => NoticeProblem; picker: (edit: ReturnType<typeof editing>) => ReactNode }) {
+  const { confirm, toast } = useFeedback();
   const t = useT();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [pinned, setPinned] = useState(false);
   const [mustRead, setMustRead] = useState(false);
   const [emergency, setEmergency] = useState(false);
-  const [audience, setAudience] = useState<Audience>({ kind: 'all' });
-  const [problem, setProblem] = useState<'title' | 'body' | 'audience' | null>(null);
+  const [problem, setProblem] = useState<NoticeProblem>(null);
   const errorFor = (p: 'title' | 'body') => (problem === p ? t(`post.problem.${p}`) : undefined);
 
   const edit = editing(() => setProblem(null));
 
   const submit = async () => {
     if (emergency && title.trim() && body.trim() && !(await confirm({ title: t('post.emergency'), message: t('post.emergencyMessage'), confirmLabel: t('post.send'), destructive: true }))) return;
-    const found = run(postNotice, { title, body, pinned, mustRead: mustRead || emergency, emergency, audience });
+    const found = send({ title, body, pinned, mustRead: mustRead || emergency, emergency });
     setProblem(found);
-    if (!found && done(null, 'post.sent')) router.dismissTo('/notices');
+    if (found) return;
+    toast(t('post.sent'));
+    router.dismissTo('/notices');
   };
 
   return (
@@ -38,7 +58,7 @@ function NewNoticeScreen() {
           <Field label={t('post.body')} value={body} onChangeText={edit(setBody)} error={errorFor('body')} multiline />
         </Stack>
       </Card>
-      <AudiencePicker value={audience} onChange={edit(setAudience)} />
+      {picker(edit)}
       {problem === 'audience' && <Banner tone="danger" icon="alert-circle-outline" title={t('post.problem.audience')} />}
       <Card>
         <Toggle label={t('post.pinned')} value={pinned} onChange={setPinned} />
@@ -50,4 +70,6 @@ function NewNoticeScreen() {
   );
 }
 
-export default forRoles({ warden: NewNoticeScreen });
+const AdminNotice = () => (useMe()?.hostelId === 'all' ? <NoticeToAll /> : <HostelNotice />);
+
+export default forRoles({ warden: HostelNotice, admin: AdminNotice });

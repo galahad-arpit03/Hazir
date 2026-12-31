@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Badge, Banner, Button, Card, Field, Icon, Progress, Row, Screen, Section, Sheet, Stack, Text, useFeedback } from '@/components/ui';
 import { WardenVotes } from '@/components/warden/votes';
@@ -89,7 +89,7 @@ function PollCard({ poll: p }: { poll: Poll }) {
               key={o.id}
               disabled={!canVote}
               accessibilityRole={p.type === 'multiple' ? 'checkbox' : 'radio'}
-              accessibilityState={{ checked: selected, disabled: !canVote }}
+              aria-checked={selected} aria-disabled={!canVote}
               accessibilityLabel={labelOf(o)}
               onPress={() => pick(o.id)}
               style={{ gap: 6, padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: selected ? colors.brand : colors.border, backgroundColor: selected ? colors.brandSoft : colors.surface }}>

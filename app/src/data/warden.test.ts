@@ -158,8 +158,8 @@ test('leaving after the warden saw a student that night alerts the warden; dayti
 
 test('complaints: the warden can fix but not close, and late ones are flagged', () => {
   const db = seed();
-  assert.equal(w.isLate(db.complaints.find((c) => c.id === 'c-4')!, now), true);
-  assert.equal(w.isLate(db.complaints.find((c) => c.id === 'c-3')!, now), false);
+  assert.equal(w.isLate(db, db.complaints.find((c) => c.id === 'c-4')!, now), true);
+  assert.equal(w.isLate(db, db.complaints.find((c) => c.id === 'c-3')!, now), false);
   assert.equal(w.assignComplaint(db, suresh(), 'c-3', '', today), 'assignee');
   assert.equal(w.assignComplaint(db, suresh(), 'c-3', 'Electrician', addDays(today, -1)), 'date');
   assert.equal(w.assignComplaint(db, suresh(), 'c-3', 'Electrician', today), null);

@@ -43,7 +43,8 @@ export function Text({ variant = 'body', color = colors.text, align, tabular, st
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function Icon({ name, size = 20, color = colors.text }: { name: IconName; size?: number; color?: string }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  // Decoration: the words beside it, or the button's label, say what it means.
+  return <Ionicons name={name} size={size} color={color} aria-hidden />;
 }
 
 /* ---------- Button ---------- */
@@ -87,7 +88,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
+      aria-disabled={!!isDisabled} aria-busy={!!loading}
       disabled={isDisabled}
       {...rest}
       style={({ pressed }) => [

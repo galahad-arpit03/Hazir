@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Banner, Button, Card, Chips, Field, List, ListItem, Screen, Section, Segmented, Stack, Text, Toggle } from '@/components/ui';
 import { findReport, sendPrivateReport } from '@/data/student';

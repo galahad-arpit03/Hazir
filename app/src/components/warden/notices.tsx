@@ -15,7 +15,7 @@ export function WardenNotices() {
   const t = useT();
   const f = useFormat();
   const [unreadFor, setUnreadFor] = useState<Notice | null>(null);
-  const notices = db.notices.filter((n) => !n.withdrawn && (n.hostelId === hostel.id || n.hostelId === null)).sort((a, b) => b.at.localeCompare(a.at));
+  const notices = db.notices.filter((n) => !n.withdrawn && (n.hostelId === null ? n.institutionId === hostel.institutionId : n.hostelId === hostel.id)).sort((a, b) => b.at.localeCompare(a.at));
   const unread = unreadFor ? notRead(db, hostel.id, unreadFor) : [];
   return (
     <Screen title={t('nav.notices')} back="/home" maxWidth={860} actions={<Button label={t('post.new')} icon="add" size="sm" onPress={() => router.push('/notices/new')} />}>

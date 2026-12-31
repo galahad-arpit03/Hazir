@@ -34,9 +34,9 @@ export const hi: Record<keyof typeof en, string> = {
   'nav.beds': 'बेड',
   'nav.hostels': 'हॉस्टल',
   'nav.privateReports': 'गोपनीय रिपोर्ट',
-  'nav.boundaries': 'सीमाएँ',
+  'nav.boundaries': 'सीमा और कर्फ़्यू',
   'nav.wardens': 'वार्डन',
-  'nav.import': 'इम्पोर्ट',
+  'nav.import': 'छात्र इम्पोर्ट करें',
   'nav.reports': 'रिपोर्ट',
   'nav.audit': 'ऑडिट लॉग',
   'nav.institutions': 'संस्थान',
@@ -104,13 +104,8 @@ export const hi: Record<keyof typeof en, string> = {
   'switch.change': 'बदलें',
 
   'home.hello': 'नमस्ते, {name}',
-  'home.unread': '{count} नई सूचनाएँ',
-  'home.unreadOne': '1 नई सूचना',
   'home.open': 'खोलें',
-  'home.sections': 'आपके अनुभाग',
 
-  'soon.title': 'चरण {phase} में आएगा',
-  'soon.message': 'यह अनुभाग योजना में है, पर अभी बना नहीं है।',
 
   'notif.unread': '{count} नई',
   'notif.none': 'सब पढ़ लिया गया है',

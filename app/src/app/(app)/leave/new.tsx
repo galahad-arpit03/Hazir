@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Banner, Button, Card, Chips, DateField, Field, Row, Screen, Section, Stack, Text, useFeedback } from '@/components/ui';
-import { requestLeave, type LeaveProblem } from '@/data/student';
+import { curfewAt, institutionOf, leaveDays, requestLeave, type LeaveProblem } from '@/data/student';
 import { LEAVE_TYPES, type LeaveInput } from '@/data/types';
 import { useT } from '@/i18n';
 import { addDays, dayOf } from '@/lib/dates';
@@ -12,7 +12,7 @@ import { useFormat } from '@/lib/format';
 import { colors } from '@/theme';
 
 function RequestLeave() {
-  const { run, user, hostel, now } = useStudent();
+  const { db, run, user, hostel, now } = useStudent();
   const { toast } = useFeedback();
   const t = useT();
   const f = useFormat();
@@ -28,6 +28,9 @@ function RequestLeave() {
     setProblem(null);
   };
   const errorFor = (p: LeaveProblem) => (problem === p ? t(`leave.problem.${p}`) : undefined);
+  const { extraLeaveTypes, longLeaveDays } = institutionOf(db, hostel.id).settings;
+  // Types the admin added are told apart by their name.
+  const chosen = input.type === 'other' ? `+${input.typeName}` : input.type;
   const late = input.type === 'lateReturn';
 
   const submit = () => {
@@ -40,7 +43,11 @@ function RequestLeave() {
   return (
     <Screen title={t('leave.new')} back="/leave" maxWidth={720}>
       <Section title={t('leave.type')}>
-        <Chips value={input.type} onChange={(type) => set({ type })} options={LEAVE_TYPES.map((value) => ({ value, label: t(`leave.type.${value}`) }))} />
+        <Chips
+          value={chosen}
+          onChange={(v) => set(v.startsWith('+') ? { type: 'other', typeName: v.slice(1) } : { type: v as LeaveInput['type'], typeName: undefined })}
+          options={[...LEAVE_TYPES.map((value) => ({ value: value as string, label: t(`leave.type.${value}`) })), ...extraLeaveTypes.map((name) => ({ value: `+${name}`, label: name }))]}
+        />
       </Section>
       <Card>
         <Stack>
@@ -52,7 +59,7 @@ function RequestLeave() {
             <Field label={t('leave.returnTime')} value={input.returnTime} onChangeText={(returnTime) => set({ returnTime })} hint={t('leave.returnTimeHint')} error={errorFor('time')} maxLength={5} />
           ) : (
             <Text variant="small" color={colors.muted}>
-              {t('leave.backBy', { time: f.clock(hostel.curfew) })}
+              {t('leave.backBy', { time: f.clock(curfewAt(hostel, input.to)) })}
             </Text>
           )}
           {(problem === 'dates' || problem === 'past' || problem === 'overlap') && <Banner tone="danger" icon="alert-circle-outline" title={t(`leave.problem.${problem}`)} />}
@@ -62,6 +69,7 @@ function RequestLeave() {
         </Stack>
       </Card>
       {user.student?.under18 && <Banner tone="warning" icon="people-outline" title={t('leave.guardian')} />}
+      {longLeaveDays !== null && leaveDays(input) > longLeaveDays && <Banner icon="information-circle-outline" title={t('leave.long', { days: longLeaveDays })} />}
       <Button label={t('leave.submit')} size="lg" onPress={submit} />
     </Screen>
   );

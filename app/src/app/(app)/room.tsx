@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { forRoles } from '@/components/coming-soon';
+import { forRoles } from '@/components/roles';
 import { useStudent } from '@/components/student';
 import { Avatar, Badge, Banner, Button, Card, ChoiceList, Field, KeyValue, List, ListItem, Row, Screen, Section, Sheet, Stack, Text, useFeedback } from '@/components/ui';
 import { answerSwap, cancelRoomRequest, openRoomRequest, requestRoom, swapsForMe, type RoomProblem } from '@/data/student';

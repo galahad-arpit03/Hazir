@@ -509,7 +509,7 @@ Estimates assume two developers and one part-time designer. They are planning fi
 
 ### Part A: no database, no backend
 
-**Status:** Phases 1, 2 and 3 are built.
+**Status:** Phases 1, 2, 3 and 4 are built, so every screen in Part A exists.
 
 | Phase | Weeks | What is built | Finished when |
 |---|---|---|---|

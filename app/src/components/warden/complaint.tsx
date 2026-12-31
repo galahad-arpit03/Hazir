@@ -46,7 +46,7 @@ export function WardenComplaint() {
 
   return (
     <Screen title={t(`complaint.cat.${c.category}`)} back="/complaints" maxWidth={860} actions={<ComplaintBadge status={status} />}>
-      {isLate(c, now) && <Badge label={t('desk.complaint.late')} tone="danger" icon="alert" />}
+      {isLate(db, c, now) && <Badge label={t('desk.complaint.late')} tone="danger" icon="alert" />}
       <Card>
         <Stack>
           <Text>{c.text}</Text>
