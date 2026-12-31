@@ -72,6 +72,8 @@ if (bldg) {
     });
     for (const k in count) $(`[data-key=${k}] b`).textContent = count[k];
     clock.textContent = say(t);
+    // The sky is light at 5 pm and fully dark by 7:30 pm.
+    bldg.closest('.hero').style.setProperty('--sun', Math.max(0, Math.min(1, (T(19.5) - t) / 150)).toFixed(3));
     slider.setAttribute('aria-valuetext', say(t));
     slider.style.setProperty('--p', `${((t - slider.min) / (slider.max - slider.min)) * 100}%`);
     const check = count.campus + count.out + count.unsure;
