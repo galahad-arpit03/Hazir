@@ -1,17 +1,13 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, View } from 'react-native';
 
 import { forRoles } from '@/components/coming-soon';
+import { PhotoPicker } from '@/components/photos';
 import { useStudent } from '@/components/student';
-import { Banner, Button, Card, Chips, ChoiceList, Field, IconButton, Row, Screen, Section, Stack, useFeedback } from '@/components/ui';
+import { Banner, Button, Card, Chips, ChoiceList, Field, Screen, Section, Stack, useFeedback } from '@/components/ui';
 import { raiseComplaint } from '@/data/student';
 import { COMPLAINT_CATEGORIES, type ComplaintCategory } from '@/data/types';
 import { useT } from '@/i18n';
-import { radius } from '@/theme';
-
-const MAX_PHOTOS = 3;
 
 function NewComplaint() {
   const { run, user } = useStudent();
@@ -23,15 +19,6 @@ function NewComplaint() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [error, setError] = useState('');
 
-  const addPhotos = async () => {
-    try {
-      const left = MAX_PHOTOS - photos.length;
-      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: left, quality: 0.5 });
-      if (!picked.canceled) setPhotos((old) => [...old, ...picked.assets.slice(0, left).map((a) => a.uri)]);
-    } catch {
-      toast(t('complaint.photoError'), 'danger');
-    }
-  };
   const submit = () => {
     if (run(raiseComplaint, { category, text, shared: place === 'shared', photos })) return setError(t('complaint.textError'));
     toast(t('complaint.sent'));
@@ -65,17 +52,7 @@ function NewComplaint() {
             error={error}
             multiline
           />
-          <Row wrap>
-            {photos.map((uri, i) => (
-              <View key={uri}>
-                <Image source={{ uri }} style={{ width: 88, height: 88, borderRadius: radius.md }} accessibilityIgnoresInvertColors />
-                <View style={{ position: 'absolute', top: -6, right: -6 }}>
-                  <IconButton icon="close" size={28} label={t('complaint.removePhoto')} onPress={() => setPhotos((old) => old.filter((_, n) => n !== i))} />
-                </View>
-              </View>
-            ))}
-            {photos.length < MAX_PHOTOS && <Button label={t('complaint.addPhoto')} icon="camera-outline" size="sm" variant="secondary" onPress={addPhotos} />}
-          </Row>
+          <PhotoPicker photos={photos} onChange={setPhotos} />
         </Stack>
       </Card>
       <Banner tone="neutral" icon="shield-outline" title={t('complaint.privateHint')} action={<Button label={t('complaint.privateLink')} size="sm" variant="ghost" onPress={() => router.push('/private-report')} />} />

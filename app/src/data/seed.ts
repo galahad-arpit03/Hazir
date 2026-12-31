@@ -40,6 +40,9 @@ export function createSeed(now: Date): DB {
     year: 2,
     bed,
     under18,
+    stage: 'living',
+    guardian: { name: 'Parent (sample)', phone: '90002 00001' },
+    blood: 'B+',
     items: ['Room key', 'Mattress', 'Study table and chair', 'Cupboard key'],
     bedHistory: [{ room, bed, from: day(-150) }],
     fees: [
@@ -67,11 +70,11 @@ export function createSeed(now: Date): DB {
   return {
     institutions: [{ id: 'i-1', name: 'Sample Institute of Technology', city: 'Pune' }],
     hostels: [
-      { id: 'h-ganga', institutionId: 'i-1', name: 'Ganga Hostel', curfew: '21:30', gateScan: true, mealTimes: MEAL_TIMES, mealCutoffHours: 3 },
-      { id: 'h-kaveri', institutionId: 'i-1', name: 'Kaveri Hostel', curfew: '22:00', gateScan: false, mealTimes: MEAL_TIMES, mealCutoffHours: 3 },
+      { id: 'h-ganga', institutionId: 'i-1', name: 'Ganga Hostel', curfew: '21:30', curfewZone: 'hostel', graceMinutes: 15, randomCheck: { count: 5, nights: [0, 1, 2, 3, 4, 5, 6] }, staff: ['Electrician', 'Plumber', 'Carpenter', 'Cleaning team'], gateScan: true, mealTimes: MEAL_TIMES, mealCutoffHours: 3 },
+      { id: 'h-kaveri', institutionId: 'i-1', name: 'Kaveri Hostel', curfew: '22:00', curfewZone: 'campus', graceMinutes: 15, randomCheck: { count: 5, nights: [5, 6] }, staff: ['Maintenance'], gateScan: false, mealTimes: MEAL_TIMES, mealCutoffHours: 3 },
     ],
     users: [
-      { id: 'u-asha', name: 'Asha Kulkarni', phone: '90000 00001', email: 'asha@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '204', student: { ...profile('CS2401', 'A', '204'), bedHistory: [{ room: '204', bed: 'A', from: day(-60) }, { room: '118', bed: 'C', from: day(-150), to: day(-60) }] } },
+      { id: 'u-asha', name: 'Asha Kulkarni', phone: '90000 00001', email: 'asha@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '204', student: { ...profile('CS2401', 'A', '204'), bedHistory: [{ room: '204', bed: 'A', from: day(-60) }, { room: '104', bed: 'C', from: day(-150), to: day(-60) }] } },
       { id: 'u-priya', name: 'Priya Shah', phone: '90000 00006', email: 'priya@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '210', student: profile('CS2402', 'A', '210') },
       { id: 'u-rohan', name: 'Rohan Das', phone: '90000 00002', email: 'rohan@example.com', assignments: [{ role: 'student', hostelIds: ['h-kaveri'] }], room: '112', student: profile('ME2411', 'A', '112', true) },
       { id: 'u-suresh', name: 'Suresh Patil', phone: '90000 00003', email: 'suresh@example.com', assignments: [{ role: 'warden', hostelIds: ['h-ganga', 'h-kaveri'] }] },
@@ -87,9 +90,24 @@ export function createSeed(now: Date): DB {
       },
       { id: 'u-hazir', name: 'Hazir Team', phone: '90000 00005', email: 'team@example.com', assignments: [{ role: 'platform', hostelIds: [] }] },
       ...residents,
+      { id: 'u-tara', name: 'Tara Bhatt', phone: '90000 00007', email: 'tara@example.com', assignments: [{ role: 'student', hostelIds: ['h-ganga'] }], room: '105', student: { ...profile('CS2404', 'A', '105'), stage: 'expected', items: [], bedHistory: [], fees: [{ term: 'Term 1', status: 'due' }] } },
+      ...['Arun Kale', 'Bilal Ansari', 'Chetan More', 'Deepak Soni'].map((name, i): User => ({
+        id: `k-${i + 1}`,
+        name,
+        phone: `90003 0001${i}`,
+        email: '',
+        assignments: [{ role: 'student', hostelIds: ['h-kaveri'] }],
+        room: String(111 + Math.floor(i / 2)),
+        student: profile(`ME243${i}`, i < 2 ? 'AB'[i] : 'BC'[i - 2], String(111 + Math.floor(i / 2))),
+      })),
     ],
+    rooms: [
+      ...[101, 102, 103, 104, 105, 106, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210].map((n) => ({ hostelId: 'h-ganga', number: String(n), floor: Math.floor(n / 100), beds: ['A', 'B', 'C'], blocked: n === 103 ? ['B', 'C'] : [] })),
+      ...[110, 111, 112, 113].map((n) => ({ hostelId: 'h-kaveri', number: String(n), floor: 1, beds: ['A', 'B', 'C'], blocked: [] })),
+    ],
+    rollCalls: [],
     invitations: [
-      { code: 'JOIN-STUDENT', name: 'Kabir Singh', phone: '90000 00011', role: 'student', hostelIds: ['h-ganga'], room: '207', student: profile('CS2403', 'C', '207'), invitedBy: 'Suresh Patil', expiresAt: at(24 * 6), status: 'pending' },
+      { code: 'JOIN-STUDENT', name: 'Kabir Singh', phone: '90000 00011', role: 'student', hostelIds: ['h-ganga'], room: '207', student: { ...profile('CS2403', 'C', '207'), stage: 'expected', items: [], bedHistory: [], fees: [] }, invitedBy: 'Suresh Patil', expiresAt: at(24 * 6), status: 'pending' },
       { code: 'JOIN-WARDEN', name: 'Farah Khan', phone: '90000 00012', role: 'warden', hostelIds: ['h-kaveri'], invitedBy: 'Meera Nair', expiresAt: at(24 * 2), status: 'pending' },
       { code: 'JOIN-EXPIRED', name: 'Dev Rao', phone: '90000 00013', role: 'student', hostelIds: ['h-ganga'], room: '208', invitedBy: 'Suresh Patil', expiresAt: at(-24), status: 'pending' },
     ],
@@ -110,6 +128,8 @@ export function createSeed(now: Date): DB {
       { id: 'e-5', userId: 'u-asha', status: 'campus', at: at(-0.6), source: 'geofence' },
       { id: 'e-6', userId: 'u-asha', status: 'hostel', at: at(-0.1), source: 'geofence' },
       { id: 'e-7', userId: 'u-priya', status: 'campus', at: at(-1), source: 'geofence' },
+      ...residents.map((u, i) => ({ id: `es-${i}`, userId: u.id, status: ({ 2: 'campus', 5: 'out', 8: 'out', 11: 'unconfirmed', 14: 'out' } as const)[i] ?? ('hostel' as const), at: at(-1 - i * 0.2), source: i === 11 ? ('system' as const) : ('geofence' as const) })),
+      ...['k-1', 'k-2', 'k-3'].map((userId, i) => ({ id: `ek-${i}`, userId, status: (['hostel', 'campus', 'out'] as const)[i], at: at(-2), source: 'geofence' as const })),
     ],
     location: {
       'u-asha': { consentAt: on(-60, '18:00'), guardian: 'notNeeded', done: ['permission', 'battery'] },
@@ -119,10 +139,17 @@ export function createSeed(now: Date): DB {
       { id: 'l-1', userId: 'u-asha', hostelId: 'h-ganga', type: 'homeVisit', from: day(9), to: day(11), destination: 'Nashik', reason: 'Family function', contact: '90000 00001', status: 'approved', requestedAt: on(-1, '18:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil' },
       { id: 'l-2', userId: 'u-asha', hostelId: 'h-ganga', type: 'nightOut', from: day(-20), to: day(-19), destination: 'Mumbai', reason: 'Concert with friends', contact: '90000 00001', status: 'rejected', requestedAt: on(-22, '17:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil', note: 'Exams are on that week.' },
       { id: 'l-3', userId: 'u-asha', hostelId: 'h-ganga', type: 'homeVisit', from: day(-40), to: day(-37), destination: 'Nashik', reason: 'Festival', contact: '90000 00001', status: 'returned', requestedAt: on(-45, '17:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil' },
+      { id: 'l-4', userId: 's-2', hostelId: 'h-ganga', type: 'nightOut', from: day(1), to: day(2), destination: 'Pune', reason: "Cousin's birthday", contact: '90001 00011', status: 'requested', requestedAt: at(-5), guardian: 'notNeeded' },
+      { id: 'l-5', userId: 's-6', hostelId: 'h-ganga', type: 'homeVisit', from: day(-1), to: day(2), destination: 'Satara', reason: 'Medical check-up at home', contact: '90001 00015', status: 'approved', requestedAt: on(-3, '18:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil' },
+      { id: 'l-6', userId: 's-9', hostelId: 'h-ganga', type: 'homeVisit', from: day(-4), to: day(-1), destination: 'Nagpur', reason: 'Family visit', contact: '90001 00018', status: 'approved', requestedAt: on(-6, '18:00'), guardian: 'notNeeded', decidedBy: 'Suresh Patil' },
+      { id: 'l-7', userId: 'u-rohan', hostelId: 'h-kaveri', type: 'homeVisit', from: day(2), to: day(4), destination: 'Nashik', reason: 'Festival at home', contact: '90000 00002', status: 'requested', requestedAt: at(-7), guardian: 'waiting' },
     ],
     complaints: [
       { id: 'c-1', hostelId: 'h-ganga', userId: 'u-asha', room: '204', shared: false, category: 'electrical', text: 'The ceiling fan makes a loud noise and stops.', photos: [], status: 'fixed', createdAt: on(-3, '11:00'), fixedAt: at(-6), assignee: 'Electrician', expected: day(-1), meToo: [], updates: [{ at: on(-3, '11:00'), status: 'new' }, { at: on(-3, '12:10'), status: 'seen' }, { at: on(-2, '10:00'), status: 'inProgress' }, { at: at(-6), status: 'fixed', note: 'Capacitor replaced.' }] },
       { id: 'c-2', hostelId: 'h-ganga', userId: 's-1', room: '201', shared: true, category: 'plumbing', text: 'The water cooler on the second floor is leaking.', photos: [], status: 'inProgress', createdAt: on(-2, '09:00'), assignee: 'Plumber', expected: day(1), meToo: s(1, 7), updates: [{ at: on(-2, '09:00'), status: 'new' }, { at: on(-1, '10:00'), status: 'inProgress' }] },
+      { id: 'c-3', hostelId: 'h-ganga', userId: 's-4', room: '202', shared: false, category: 'internet', text: 'No Wi-Fi signal in the room since yesterday.', photos: [], status: 'new', createdAt: at(-4), meToo: [], updates: [{ at: at(-4), status: 'new' }] },
+      { id: 'c-4', hostelId: 'h-ganga', userId: 's-10', room: '205', shared: false, category: 'furniture', text: 'One leg of the study table is broken.', photos: [], status: 'seen', createdAt: on(-9, '10:00'), meToo: [], updates: [{ at: on(-9, '10:00'), status: 'new' }, { at: on(-8, '10:00'), status: 'seen' }] },
+      { id: 'c-5', hostelId: 'h-kaveri', userId: 'u-rohan', room: '112', shared: false, category: 'electrical', text: 'The tube light flickers.', photos: [], status: 'new', createdAt: on(-6, '10:00'), meToo: [], updates: [{ at: on(-6, '10:00'), status: 'new' }] },
     ],
     privateReports: [
       { id: 'r-1', code: 'SAMP-LE24', hostelId: 'h-ganga', kind: 'safety', text: 'The back staircase has no light at night.', userId: null, at: on(-4, '22:00'), replies: [{ at: on(-3, '10:30'), text: 'Thank you for telling us. New lights will be fitted this week.' }] },
@@ -130,7 +157,7 @@ export function createSeed(now: Date): DB {
     menus: { 'h-ganga': week(), 'h-kaveri': week() },
     menuChanges: [{ hostelId: 'h-ganga', day: day(1), meal: 'dinner', dishes: dishes('Veg pulao | Raita:milk | Gulab jamun:milk,gluten') }],
     mealSkips: [],
-    mealRatings: [],
+    mealRatings: [1, 2, 3, 4, 5, 6, 7].flatMap((back) => residents.slice(0, 6).flatMap((u, i) => (['lunch', 'dinner'] as const).map((meal, m) => ({ userId: u.id, day: day(-back), meal, score: ([3, 2, 3, 1, 2, 3, 1] as const)[(back * 3 + m * 2 + (i % 3 === 0 ? 1 : 0)) % 7] })))),
     polls: [
       { id: 'v-1', hostelId: 'h-ganga', question: 'Sunday special: which dish?', type: 'single', options: [{ id: 'a', label: 'Biryani' }, { id: 'b', label: 'Chole bhature' }, { id: 'c', label: 'Pav bhaji' }], secret: false, results: 'live', binding: true, closesAt: on(2, '20:00'), eligible: ganga, voters: s(0, 11), ballots: s(0, 11).map((userId, i) => ({ userId, optionIds: [['a', 'b', 'a', 'c'][i % 4]] })) },
       { id: 'v-2', hostelId: 'h-ganga', question: 'Who should be the second-floor representative?', type: 'single', options: [{ id: 'a', label: 'Aditi Rao' }, { id: 'b', label: 'Neha Jain' }], secret: true, results: 'afterClose', minTurnout: 50, binding: true, closesAt: on(3, '18:00'), eligible: ganga, voters: s(3, 11), ballots: ['a', 'b', 'b', 'a', 'a', 'b', 'a', 'a'].map((o) => ({ optionIds: [o] })) },
@@ -146,7 +173,7 @@ export function createSeed(now: Date): DB {
       { id: 'o-1', hostelId: 'h-ganga', title: 'Water supply off tomorrow morning', body: 'The tank will be cleaned from 10 am to 1 pm. Please store water tonight.', by: 'Suresh Patil', at: at(-4), pinned: true, mustRead: true, emergency: false, readBy: [] },
       { id: 'o-2', hostelId: null, title: 'Exam timetable is out', body: 'The timetable is on the college notice board. Quiet hours start at 10 pm during exams.', by: 'Meera Nair', at: on(-2, '16:00'), pinned: false, mustRead: false, emergency: false, readBy: [] },
     ],
-    roomRequests: [],
+    roomRequests: [{ id: 'q-1', userId: 's-12', hostelId: 'h-ganga', kind: 'change', reason: 'The room is too noisy to study.', status: 'waitingWarden', at: on(-1, '19:00') }],
     muted: {},
   };
 }

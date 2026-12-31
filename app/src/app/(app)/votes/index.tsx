@@ -4,6 +4,7 @@ import { Pressable } from 'react-native';
 import { forRoles } from '@/components/coming-soon';
 import { useStudent } from '@/components/student';
 import { Badge, Banner, Button, Card, Field, Icon, Progress, Row, Screen, Section, Sheet, Stack, Text, useFeedback } from '@/components/ui';
+import { WardenVotes } from '@/components/warden/votes';
 import { castVote, pollOpen, pollResults, suggestTopic, toggleSupport } from '@/data/student';
 import type { Poll } from '@/data/types';
 import { useT } from '@/i18n';
@@ -13,7 +14,7 @@ import { colors, radius, space } from '@/theme';
 function Votes() {
   const { db, hostel, now } = useStudent();
   const t = useT();
-  const polls = db.polls.filter((p) => p.hostelId === hostel.id);
+  const polls = db.polls.filter((p) => p.hostelId === hostel.id && !p.cancelled);
   const open = polls.filter((p) => pollOpen(p, now)).sort((a, b) => a.closesAt.localeCompare(b.closesAt));
   const closed = polls.filter((p) => !pollOpen(p, now)).sort((a, b) => b.closesAt.localeCompare(a.closesAt));
   return (
@@ -131,7 +132,7 @@ function Topics() {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
-  const topics = db.topics.filter((x) => x.hostelId === hostel.id).sort((a, b) => b.supporters.length - a.supporters.length);
+  const topics = db.topics.filter((x) => x.hostelId === hostel.id && !x.pollId).sort((a, b) => b.supporters.length - a.supporters.length);
   const send = () => {
     if (run(suggestTopic, text)) return setError(t('vote.topicError'));
     setOpen(false);
@@ -179,4 +180,4 @@ function Topics() {
   );
 }
 
-export default forRoles({ student: Votes });
+export default forRoles({ student: Votes, warden: WardenVotes });

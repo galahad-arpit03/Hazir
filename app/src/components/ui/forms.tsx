@@ -38,6 +38,7 @@ export function Field({ label, hint, error, prefix, icon, right, style, onFocus,
           </Text>
         )}
         <TextInput
+          accessibilityLabel={label}
           placeholderTextColor={colors.subtle}
           {...rest}
           multiline={multiline}
@@ -54,7 +55,7 @@ export function Field({ label, hint, error, prefix, icon, right, style, onFocus,
         {right}
       </View>
       {error ? (
-        <Text variant="small" color={colors.danger}>
+        <Text variant="small" color={colors.danger} accessibilityLiveRegion="polite">
           {error}
         </Text>
       ) : hint ? (
@@ -117,7 +118,7 @@ export function Chips<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingRight: space.lg }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingRight: space.lg }}>
       {options.map((o) => {
         const active = o.value === value;
         return (

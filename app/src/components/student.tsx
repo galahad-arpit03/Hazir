@@ -1,9 +1,9 @@
 import { hostelOf } from '@/data/student';
 import { useMe, useStore } from '@/data/store';
-import type { ComplaintStatus, PresenceStatus } from '@/data/types';
+import type { ComplaintStatus, PresenceEvent, PresenceStatus } from '@/data/types';
 import type { LeaveState } from '@/data/student';
 import { useT } from '@/i18n';
-import { useNow } from '@/lib/format';
+import { useFormat, useNow } from '@/lib/format';
 import type { Tone } from '@/theme';
 import { Badge, type IconName } from './ui';
 
@@ -51,4 +51,11 @@ const COMPLAINT_TONE: Record<ComplaintStatus, Tone> = {
 export function ComplaintBadge({ status }: { status: ComplaintStatus }) {
   const t = useT();
   return <Badge label={t(`complaint.status.${status}`)} tone={COMPLAINT_TONE[status]} />;
+}
+
+/** "Today, 6:42 pm · by your phone", plus who corrected it and why. */
+export function useEventLine() {
+  const t = useT();
+  const f = useFormat();
+  return (e: PresenceEvent) => [f.when(e.at), t(`source.${e.source}`), e.by, e.note].filter(Boolean).join(' · ');
 }

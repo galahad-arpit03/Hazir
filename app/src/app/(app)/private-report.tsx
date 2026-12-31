@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Linking } from 'react-native';
 
 import { forRoles } from '@/components/coming-soon';
 import { useStudent } from '@/components/student';
@@ -7,7 +6,9 @@ import { Banner, Button, Card, Chips, Field, List, ListItem, Screen, Section, Se
 import { findReport, sendPrivateReport } from '@/data/student';
 import { REPORT_KINDS, type PrivateReport, type ReportKind } from '@/data/types';
 import { useT } from '@/i18n';
+import { sampleCode } from '@/lib/code';
 import { useFormat } from '@/lib/format';
+import { call } from '@/lib/phone';
 import { colors } from '@/theme';
 
 /** National numbers: 112 (all emergencies), the UGC anti-ragging helpline, and the women helpline. */
@@ -17,13 +18,6 @@ const HELPLINES = [
   { label: 'report.women', number: '181' },
 ] as const;
 
-/** Sample only. The server must create real codes with a secure random source. */
-function sampleCode() {
-  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const part = () => Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
-  return `${part()}-${part()}`;
-}
-
 function PrivateReportScreen() {
   const t = useT();
   const [tab, setTab] = useState<'write' | 'check'>('write');
@@ -32,7 +26,7 @@ function PrivateReportScreen() {
       <Banner tone="danger" icon="call-outline" title={t('report.dangerTitle')} message={t('report.dangerHint')} />
       <List>
         {HELPLINES.map((h, i) => (
-          <ListItem key={h.number} icon="call-outline" iconTone="danger" title={h.number} subtitle={t(h.label)} onPress={() => Linking.openURL(`tel:${h.number.replace(/-/g, '')}`)} last={i === HELPLINES.length - 1} />
+          <ListItem key={h.number} icon="call-outline" iconTone="danger" title={h.number} subtitle={t(h.label)} onPress={() => call(h.number)} last={i === HELPLINES.length - 1} />
         ))}
       </List>
       <Segmented

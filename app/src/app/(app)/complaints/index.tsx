@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { forRoles } from '@/components/coming-soon';
 import { ComplaintBadge, useStudent } from '@/components/student';
 import { Button, Card, EmptyState, List, ListItem, Screen, Segmented } from '@/components/ui';
+import { WardenComplaints } from '@/components/warden/complaints';
 import { complaintStatus, visibleComplaints } from '@/data/student';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
@@ -47,4 +48,4 @@ function MyComplaints() {
   );
 }
 
-export default forRoles({ student: MyComplaints });
+export default forRoles({ student: MyComplaints, warden: WardenComplaints });

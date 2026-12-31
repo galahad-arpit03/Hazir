@@ -6,6 +6,7 @@ import { Avatar, Badge, Banner, Button, Card, ChoiceList, Field, KeyValue, List,
 import { answerSwap, cancelRoomRequest, openRoomRequest, requestRoom, swapsForMe, type RoomProblem } from '@/data/student';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
+import { itemLabel } from '@/lib/items';
 import type { Tone } from '@/theme';
 
 const FEE_TONE: Record<'paid' | 'partPaid' | 'due', Tone> = { paid: 'success', partPaid: 'warning', due: 'danger' };
@@ -71,7 +72,7 @@ function MyRoom() {
           </Section>
           <Section title={t('room.items')}>
             <Card>
-              <Text>{profile.items.join(', ')}</Text>
+              <Text>{profile.items.map((i) => itemLabel(t, i)).join(', ') || t('student.none')}</Text>
             </Card>
           </Section>
           <Section title={t('room.history')}>

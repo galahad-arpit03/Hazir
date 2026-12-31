@@ -1,14 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Image } from 'react-native';
 
 import { forRoles } from '@/components/coming-soon';
 import { MissingPage } from '@/components/missing-page';
+import { WardenComplaint } from '@/components/warden/complaint';
+import { Photos } from '@/components/photos';
 import { ComplaintBadge, useStudent } from '@/components/student';
 import { Banner, Button, Card, KeyValue, List, ListItem, Row, Screen, Section, Stack, Text } from '@/components/ui';
 import { answerFix, complaintStatus, toggleMeToo, visibleComplaints } from '@/data/student';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
-import { radius } from '@/theme';
 
 function ComplaintDetails() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -26,13 +26,7 @@ function ComplaintDetails() {
       <Card>
         <Stack>
           <Text>{c.text}</Text>
-          {c.photos.length > 0 && (
-            <Row wrap>
-              {c.photos.map((uri) => (
-                <Image key={uri} source={{ uri }} style={{ width: 120, height: 120, borderRadius: radius.md }} accessibilityIgnoresInvertColors />
-              ))}
-            </Row>
-          )}
+          <Photos photos={c.photos} />
           <Stack gap={0}>
             <KeyValue label={t('complaint.where')} value={c.shared ? t('complaint.inShared') : t('common.room', { room: c.room })} />
             <KeyValue label={t('complaint.raised')} value={f.when(c.createdAt)} />
@@ -72,4 +66,4 @@ function ComplaintDetails() {
   );
 }
 
-export default forRoles({ student: ComplaintDetails });
+export default forRoles({ student: ComplaintDetails, warden: WardenComplaint });

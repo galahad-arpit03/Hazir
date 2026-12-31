@@ -8,7 +8,7 @@ export interface SectionInfo {
   icon: IconName;
   iconActive: IconName;
   /** Build phase that delivers the real screen. Absent once it is built. */
-  phase?: 3 | 4;
+  phase?: 4;
   /** Shown in the phone's bottom bar. */
   tab?: boolean;
 }
@@ -36,16 +36,16 @@ export const SECTIONS: Record<Role, SectionInfo[]> = {
     s('/private-report', 'nav.privateReport', 'shield'),
   ],
   warden: [
-    s('/presence', 'nav.presence', 'people', 3, true),
-    s('/curfew', 'nav.curfew', 'moon', 3, true),
-    s('/leave', 'nav.leave', 'airplane', 3, true),
-    s('/students', 'nav.students', 'school', 3),
-    s('/beds', 'nav.beds', 'bed', 3),
-    s('/complaints', 'nav.complaints', 'construct', 3),
-    s('/mess', 'nav.mess', 'restaurant', 3),
-    s('/notices', 'nav.notices', 'megaphone', 3),
-    s('/votes', 'nav.votes', 'checkbox', 3),
-    s('/meetings', 'nav.meetings', 'calendar', 3),
+    s('/presence', 'nav.presence', 'people', undefined, true),
+    s('/curfew', 'nav.curfew', 'moon', undefined, true),
+    s('/leave', 'nav.leave', 'airplane', undefined, true),
+    s('/students', 'nav.students', 'school'),
+    s('/beds', 'nav.beds', 'bed'),
+    s('/complaints', 'nav.complaints', 'construct'),
+    s('/mess', 'nav.mess', 'restaurant'),
+    s('/notices', 'nav.notices', 'megaphone'),
+    s('/votes', 'nav.votes', 'checkbox'),
+    s('/meetings', 'nav.meetings', 'calendar'),
   ],
   admin: [
     s('/hostels', 'nav.hostels', 'business', 4, true),

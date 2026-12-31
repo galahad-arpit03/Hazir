@@ -164,18 +164,21 @@ export function Card({
   onPress,
   padded = true,
   flat,
+  accessibilityLabel,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   padded?: boolean;
   flat?: boolean;
+  accessibilityLabel?: string;
 }) {
   const base = [styles.card, !flat && shadow, padded && { padding: space.lg }, style];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => [base, pressed && { backgroundColor: colors.surfaceAlt }]}>
       {children}
@@ -190,7 +193,8 @@ export function Badge({ label, tone = 'neutral', icon, dot = true }: { label: st
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
       {icon ? <Icon name={icon} size={12} color={t.fg} /> : dot ? <View style={[styles.dot, { backgroundColor: t.fg }]} /> : null}
-      <Text variant="caption" color={t.fg} numberOfLines={1}>
+      {/* One-line text is clipped to its box, so leave room for Hindi marks above and beside the letters. */}
+      <Text variant="caption" color={t.fg} numberOfLines={1} style={{ lineHeight: 19, paddingHorizontal: 3 }}>
         {label}
       </Text>
     </View>
@@ -300,9 +304,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    gap: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
     borderRadius: radius.pill,
   },
   dot: { width: 6, height: 6, borderRadius: 3 },

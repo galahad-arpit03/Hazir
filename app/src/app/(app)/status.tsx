@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { forRoles } from '@/components/coming-soon';
-import { PRESENCE_LOOK, useStudent } from '@/components/student';
+import { PRESENCE_LOOK, useEventLine, useStudent } from '@/components/student';
 import { Banner, Button, Card, Icon, List, ListItem, Row, Screen, Section, Stack, Text } from '@/components/ui';
 import { canTrack, locationSetup, presenceHistory, presenceOf, pretendCrossing } from '@/data/student';
 import type { Zone } from '@/data/types';
@@ -15,6 +15,7 @@ function MyStatus() {
   const { db, run, id, now, hostel } = useStudent();
   const t = useT();
   const f = useFormat();
+  const eventLine = useEventLine();
   const { status, event } = presenceOf(db, id, now);
   const look = PRESENCE_LOOK[status];
   const tracking = canTrack(locationSetup(db, id));
@@ -60,7 +61,7 @@ function MyStatus() {
                 icon={PRESENCE_LOOK[e.status].icon}
                 iconTone={PRESENCE_LOOK[e.status].tone}
                 title={t(`presence.${e.status}`)}
-                subtitle={`${f.when(e.at)} · ${t(`source.${e.source}`)}`}
+                subtitle={eventLine(e)}
                 last={i === history.length - 1}
               />
             ))}

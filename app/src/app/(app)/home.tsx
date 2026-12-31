@@ -2,16 +2,18 @@ import { router, type Href } from 'expo-router';
 
 import { ContextButton, NotificationBell } from '@/components/shell';
 import { StudentHome } from '@/components/student-home';
+import { WardenHome } from '@/components/warden/home';
 import { Banner, Button, List, ListItem, Screen, Section, useIsWide } from '@/components/ui';
 import { useMe } from '@/data/store';
 import { useT } from '@/i18n';
 import { SECTIONS } from '@/lib/sections';
 
 export default function Home() {
-  return useMe()?.role === 'student' ? <StudentHome /> : <PlainHome />;
+  const role = useMe()?.role;
+  return role === 'student' ? <StudentHome /> : role === 'warden' ? <WardenHome /> : <PlainHome />;
 }
 
-/** A plain start page until the warden gets one in Phase 3 and the admin in Phase 4. */
+/** A plain start page until the admin gets one in Phase 4. */
 function PlainHome() {
   const me = useMe();
   const t = useT();

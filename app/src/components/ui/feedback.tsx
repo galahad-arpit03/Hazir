@@ -64,7 +64,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((message: string, tone: Tone = 'success') => {
     const id = nextId.current++;
-    setToasts((list) => [...list, { id, message, tone, icon: toastIcons[tone] ?? 'checkmark-circle' }]);
+    setToasts((list) => [...list.filter((x) => x.message !== message), { id, message, tone, icon: toastIcons[tone] ?? 'checkmark-circle' }]);
     setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), 2800);
   }, []);
 

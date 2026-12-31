@@ -31,7 +31,7 @@ export const hiStudent: Record<keyof typeof enStudent, string> = {
   'presence.out': 'बाहर',
   'presence.leave': 'छुट्टी पर',
   'presence.unconfirmed': 'पुष्टि नहीं',
-  'source.geofence': 'आपके फ़ोन से',
+  'source.geofence': 'फ़ोन से',
   'source.gate': 'गेट स्कैन से',
   'source.warden': 'वार्डन ने देखा',
   'source.system': 'कोई सिग्नल नहीं',
@@ -47,7 +47,7 @@ export const hiStudent: Record<keyof typeof enStudent, string> = {
 
   'status.subtitle': 'यह अपने आप बदलती है। आप इसे नहीं बदल सकते।',
   'status.history': 'इतिहास',
-  'status.none': 'आपके फ़ोन ने अभी तक जानकारी नहीं भेजी',
+  'status.none': 'फ़ोन ने अभी तक जानकारी नहीं भेजी',
   'status.wrong': 'क्या यह गलत है?',
   'status.wrongHint': 'अपने वार्डन को बताएँ। वे कारण लिखकर इसे ठीक कर सकते हैं।',
   'status.setupNeeded': 'लोकेशन सेटअप पूरा करें',

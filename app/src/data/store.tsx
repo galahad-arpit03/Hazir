@@ -4,13 +4,13 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { acceptInvitation, canMute, canUse, contextsFor, findAccount, isValidPhone, normalizePhone, phoneChangeApprovers, visibleNotifications, type Context, type InvitationProblem } from './logic';
 import type { Ctx } from './student';
 import { DEMO_CODE, createSeed } from './seed';
-import type { AppNotification, DB, ID, Language, NotificationKind, Session } from './types';
+import type { AppNotification, DB, ID, Language, NotificationKind, Session, User } from './types';
 
 /*
  * Phase 1 to 5: sample data kept on this device. In Phase 6 the functions below become calls to
  * the backend; screens use only this file, so they should not need to change.
  */
-const STORAGE_KEY = 'hazir.v2';
+const STORAGE_KEY = 'hazir.v3';
 
 interface Saved {
   db: DB;
@@ -45,6 +45,19 @@ let counter = 0;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${counter++}`;
 const dayOf = (d: Date) => d.toDateString();
 
+const savable = (photos: string[]) => photos.filter((uri) => uri.startsWith('file:'));
+const withoutBrowserPhotos = (user: User): User => {
+  const { checkIn, checkOut } = user.student!;
+  return {
+    ...user,
+    student: {
+      ...user.student!,
+      checkIn: checkIn && { ...checkIn, photos: savable(checkIn.photos) },
+      checkOut: checkOut && { ...checkOut, photos: savable(checkOut.photos) },
+    },
+  };
+};
+
 async function load(): Promise<Partial<Saved>> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
@@ -76,8 +89,9 @@ function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: Rea
 
   useEffect(() => {
     // Photos picked in a browser are too large to save, so they last until the page is reloaded.
-    const complaints = db.complaints.map((c) => ({ ...c, photos: c.photos.filter((uri) => uri.startsWith('file:')) }));
-    const data: Saved = { db: { ...db, complaints }, session, language, day: dayOf(new Date()) };
+    const complaints = db.complaints.map((c) => ({ ...c, photos: savable(c.photos) }));
+    const users = db.users.map((u) => (u.student?.checkIn || u.student?.checkOut ? withoutBrowserPhotos(u) : u));
+    const data: Saved = { db: { ...db, complaints, users }, session, language, day: dayOf(new Date()) };
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
   }, [db, session, language]);
 
@@ -110,7 +124,7 @@ function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: Rea
       openSample: open,
       signIn: (contact, code) => {
         const user = findAccount(dbRef.current, contact);
-        if (!user || code.trim() !== DEMO_CODE) return false;
+        if (!user || !contextsFor(user).length || code.trim() !== DEMO_CODE) return false;
         open(user.id);
         return true;
       },
@@ -150,7 +164,7 @@ function LoadedStore({ saved, children }: { saved: Partial<Saved>; children: Rea
       run: (action, ...args) =>
         change((draft) => {
           if (!session) throw new Error('Sign in first');
-          return action(draft, { userId: session.userId, now: new Date(), newId }, ...args);
+          return action(draft, { userId: session.userId, role: session.role, hostelId: session.hostelId, now: new Date(), newId }, ...args);
         }),
       markRead: (id) =>
         change((draft) => {

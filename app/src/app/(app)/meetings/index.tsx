@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { forRoles } from '@/components/coming-soon';
 import { useStudent } from '@/components/student';
 import { Badge, Banner, Button, Card, EmptyState, Field, Row, Screen, Section, Stack, Text, useFeedback } from '@/components/ui';
-import { answerMeeting, attendMeeting, meetingPhase, type MeetingPhase } from '@/data/student';
+import { WardenMeetings } from '@/components/warden/meetings';
+import { answerMeeting, attendMeeting, meetingPhase, visibleMeetings, type MeetingPhase } from '@/data/student';
 import type { Meeting, Rsvp } from '@/data/types';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
@@ -14,9 +15,9 @@ const PHASES: MeetingPhase[] = ['now', 'upcoming', 'past'];
 const REPLIES: Rsvp[] = ['coming', 'maybe', 'notComing'];
 
 function Meetings() {
-  const { db, hostel, now } = useStudent();
+  const { db, id, now } = useStudent();
   const t = useT();
-  const all = db.meetings.filter((m) => m.hostelId === hostel.id).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const all = visibleMeetings(db, id).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   return (
     <Screen title={t('nav.meetings')} back="/home" maxWidth={720}>
       {all.length === 0 && (
@@ -130,4 +131,4 @@ function MeetingCard({ meeting: m, phase }: { meeting: Meeting; phase: MeetingPh
   );
 }
 
-export default forRoles({ student: Meetings });
+export default forRoles({ student: Meetings, warden: WardenMeetings });

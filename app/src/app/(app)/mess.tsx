@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { forRoles } from '@/components/coming-soon';
 import { useStudent } from '@/components/student';
 import { Badge, Button, Card, Chips, Icon, Row, Screen, Stack, Text, useFeedback } from '@/components/ui';
+import { WardenMess } from '@/components/warden/mess';
 import { canRate, dishesFor, mealSkip, mealState, rateMeal, toggleMealSkip } from '@/data/student';
 import { MEALS, type Meal, type Score } from '@/data/types';
 import { useT } from '@/i18n';
@@ -91,4 +92,4 @@ function MealCard({ day, meal }: { day: Day; meal: Meal }) {
   );
 }
 
-export default forRoles({ student: MessMenu });
+export default forRoles({ student: MessMenu, warden: WardenMess });

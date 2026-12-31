@@ -218,7 +218,7 @@ export function ListItem({
         )}
         {meta}
       </View>
-      {right}
+      {right && <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>{right}</View>}
       {chevron && <Icon name="chevron-forward" size={18} color={colors.subtle} />}
     </>
   );

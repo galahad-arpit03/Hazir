@@ -117,7 +117,7 @@ test('complaints: only the student who raised it can close it, or it closes afte
 test('complaints about a room stay private; shared places allow one "me too" each', () => {
   const db = seed();
   assert.deepEqual(s.visibleComplaints(db, 'u-priya').map((c) => c.id), ['c-2']);
-  assert.deepEqual(s.visibleComplaints(db, 'u-rohan'), []);
+  assert.deepEqual(s.visibleComplaints(db, 'u-rohan').map((c) => c.id), ['c-5'], 'nothing from another hostel');
   assert.equal(s.toggleMeToo(db, as('u-priya'), 'c-1'), 'notAllowed');
   assert.equal(s.toggleMeToo(db, as('u-rohan'), 'c-2'), 'notAllowed');
   s.toggleMeToo(db, as('u-priya'), 'c-2');
@@ -156,7 +156,7 @@ test('only served meals that were not skipped can be rated, once each', () => {
   assert.equal(s.rateMeal(db, as('u-asha'), today, 'dinner', 3), 'notAllowed');
   s.rateMeal(db, as('u-asha'), today, 'breakfast', 3);
   s.rateMeal(db, as('u-asha'), today, 'breakfast', 1);
-  assert.deepEqual(db.mealRatings.map((r) => r.score), [1]);
+  assert.deepEqual(db.mealRatings.filter((r) => r.userId === 'u-asha').map((r) => r.score), [1]);
   assert.equal(s.rateMeal(db, as('u-asha'), addDays(today, -2), 'breakfast', 3), 'notAllowed');
 });
 

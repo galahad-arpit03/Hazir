@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 
-import { complaintStatus, dishesFor, leaveState, mealSkip, meetingPhase, pollOpen, presenceOf, visibleNotices } from '@/data/student';
+import { complaintStatus, dishesFor, leaveState, mealSkip, meetingPhase, pollOpen, presenceOf, visibleMeetings, visibleNotices } from '@/data/student';
 import { MEALS } from '@/data/types';
 import { useT } from '@/i18n';
 import { addDays, at, dayOf } from '@/lib/dates';
@@ -31,9 +31,9 @@ export function StudentHome() {
   const notices = visibleNotices(db, id);
   const emergency = notices.find((n) => n.emergency && !n.readBy.includes(id));
   const unreadNotices = notices.filter((n) => (n.mustRead || n.emergency) && !n.readBy.includes(id)).length;
-  const votes = db.polls.filter((p) => p.hostelId === hostel.id && pollOpen(p, now) && p.eligible.includes(id) && !p.voters.includes(id)).length;
-  const meeting = db.meetings
-    .filter((m) => m.hostelId === hostel.id && meetingPhase(m, now) !== 'past')
+  const votes = db.polls.filter((p) => p.hostelId === hostel.id && !p.cancelled && pollOpen(p, now) && p.eligible.includes(id) && !p.voters.includes(id)).length;
+  const meeting = visibleMeetings(db, id)
+    .filter((m) => meetingPhase(m, now) !== 'past')
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
   const leave = db.leaves
     .filter((l) => l.userId === id && ['requested', 'approved', 'out', 'overdue'].includes(leaveState(db, l, now)))

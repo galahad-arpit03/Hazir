@@ -13,6 +13,13 @@ export interface Hostel {
   institutionId: ID;
   name: string;
   curfew: string;
+  /** Where students must be at curfew (README section 7). */
+  curfewZone: 'hostel' | 'campus';
+  graceMinutes: number;
+  /** Nights (0 is Sunday) on which a few students shown as In hostel are checked in person. */
+  randomCheck: { count: number; nights: number[] };
+  /** People who fix things. They have no login. */
+  staff: string[];
   /** Optional QR scan at the gate (README 6.3). Off unless the admin turns it on. */
   gateScan: boolean;
   mealTimes: Record<Meal, string>;
@@ -58,7 +65,9 @@ export interface AppNotification {
   userId: ID;
   kind: NotificationKind;
   /** Text is stored as a key plus values, so it follows the reader's language. */
-  text: 'leaveApproved' | 'menuChanged' | 'curfewReady' | 'leaveRequested' | 'complaintLate' | 'institutionWaiting' | 'phoneChange' | 'welcome' | 'complaintRaised' | 'privateReport' | 'topicSupported' | 'swapAsked' | 'roomChangeAsked';
+  text: 'leaveApproved' | 'menuChanged' | 'curfewReady' | 'leaveRequested' | 'complaintLate' | 'institutionWaiting' | 'phoneChange' | 'welcome' | 'complaintRaised' | 'privateReport' | 'topicSupported' | 'swapAsked' | 'roomChangeAsked'
+    | 'leaveRejected' | 'complaintInProgress' | 'complaintFixed' | 'notReachable' | 'nightExit' | 'voteOpened' | 'meetingCalled' | 'meetingCancelled'
+    | 'noticePosted' | 'emergencyNotice' | 'roomApproved' | 'roomRejected' | 'phoneApproved' | 'phoneRejected' | 'guardianAgreed';
   params: Record<string, string>;
   at: string;
   read: boolean;
@@ -69,7 +78,8 @@ export interface PhoneChangeRequest {
   userId: ID;
   newPhone: string;
   at: string;
-  status: 'waiting';
+  status: 'waiting' | 'approved' | 'rejected';
+  decidedBy?: string;
 }
 
 export interface DB {
@@ -94,6 +104,8 @@ export interface DB {
   meetings: Meeting[];
   notices: Notice[];
   roomRequests: RoomRequest[];
+  rooms: Room[];
+  rollCalls: RollCall[];
   /** Kinds each person has muted. */
   muted: Record<ID, NotificationKind[]>;
 }
@@ -114,6 +126,13 @@ export interface StudentProfile {
   bed: string;
   /** Location stays off until a guardian agrees. */
   under18: boolean;
+  /** Expected: a bed is reserved. Living: checked in. Left: checked out, kept for the records. */
+  stage: 'expected' | 'living' | 'left';
+  guardian: { name: string; phone: string };
+  blood?: string;
+  allergies?: string;
+  checkIn?: Handover;
+  checkOut?: Handover & { missing: string[] };
   items: string[];
   bedHistory: { room: string; bed: string; from: string; to?: string }[];
   fees: { term: string; status: 'paid' | 'partPaid' | 'due'; receipt?: string }[];
@@ -129,6 +148,9 @@ export interface PresenceEvent {
   at: string;
   /** How the app knows. Always shown next to the status. */
   source: 'geofence' | 'gate' | 'warden' | 'system';
+  /** A person's correction always says who and why. */
+  by?: string;
+  note?: string;
 }
 
 export const SETUP_CHECKS = ['permission', 'battery', 'wifi'] as const;
@@ -137,6 +159,7 @@ export type SetupCheck = (typeof SETUP_CHECKS)[number];
 export interface LocationSetup {
   consentAt: string | null;
   guardian: 'notNeeded' | 'waiting' | 'given';
+  guardianBy?: string;
   done: SetupCheck[];
 }
 
@@ -161,6 +184,7 @@ export interface Leave extends LeaveInput {
   status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'returned';
   requestedAt: string;
   guardian: 'notNeeded' | 'waiting' | 'confirmed';
+  guardianBy?: string;
   decidedBy?: string;
   note?: string;
 }
@@ -232,6 +256,8 @@ export interface Poll {
   /** Who voted. In a secret vote this is never linked to a ballot. */
   voters: ID[];
   ballots: { userId?: ID; optionIds: ID[] }[];
+  /** Only possible before the first vote. */
+  cancelled?: boolean;
 }
 
 export interface Topic {
@@ -242,6 +268,8 @@ export interface Topic {
   supporters: ID[];
   /** Set once the warden has been told, so support going up and down does not repeat the message. */
   wardenAsked?: boolean;
+  /** Set when a vote was opened from this topic. */
+  pollId?: ID;
 }
 
 export type Rsvp = 'coming' | 'maybe' | 'notComing';
@@ -256,6 +284,9 @@ export interface Meeting {
   endsAt: string;
   rsvps: Record<ID, { reply: Rsvp; reason?: string }>;
   attendance: ID[];
+  /** Absent means the whole hostel. */
+  invited?: ID[];
+  cancelled?: boolean;
   pollId?: ID;
   minutes?: string;
   actions?: { text: string; who: string; due: string }[];
@@ -273,6 +304,9 @@ export interface Notice {
   mustRead: boolean;
   emergency: boolean;
   readBy: ID[];
+  /** Absent means everyone in the hostel. */
+  audience?: ID[];
+  withdrawn?: boolean;
 }
 
 export interface RoomRequest {
@@ -283,6 +317,37 @@ export interface RoomRequest {
   reason: string;
   /** Swap only: the other student, who must accept before the warden sees it. */
   otherId?: ID;
-  status: 'waitingOther' | 'waitingWarden' | 'declined' | 'cancelled';
+  status: 'waitingOther' | 'waitingWarden' | 'declined' | 'cancelled' | 'approved' | 'rejected';
   at: string;
+  decidedBy?: string;
+}
+
+/* ---------- Running a hostel ---------- */
+
+export interface Room {
+  hostelId: ID;
+  number: string;
+  floor: number;
+  beds: string[];
+  blocked: string[];
+}
+
+export interface Handover {
+  at: string;
+  by: string;
+  items: string[];
+  note: string;
+  photos: string[];
+}
+
+export type RollResult = 'seen' | 'late' | 'notReachable' | 'notFound';
+
+/** One per hostel and night. */
+export interface RollCall {
+  hostelId: ID;
+  /** The evening's date; the hours before 6 am belong to the night before. */
+  night: string;
+  /** Students picked for the random check. */
+  random: ID[];
+  entries: Record<ID, { result: RollResult; at: string; by: string; note?: string }>;
 }

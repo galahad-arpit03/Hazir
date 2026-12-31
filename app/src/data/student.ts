@@ -25,6 +25,7 @@ import type {
   PresenceStatus,
   PrivateReport,
   ReportKind,
+  Role,
   Rsvp,
   Score,
   SetupCheck,
@@ -35,6 +36,9 @@ import type {
 export interface Ctx {
   userId: ID;
   now: Date;
+  /** What the person is working as, checked again by every staff action. */
+  role?: Role;
+  hostelId?: ID | 'all' | null;
   newId: (prefix: string) => ID;
 }
 
@@ -45,20 +49,25 @@ function actor(db: DB, userId: ID): { user: User; hostel: Hostel } {
   const user = db.users.find((u) => u.id === userId);
   const hostelId = user?.assignments.find((a) => a.role === 'student')?.hostelIds[0];
   const hostel = db.hostels.find((h) => h.id === hostelId);
-  if (!user || !hostel) throw new Error('This action is for students only');
+  if (!user || !hostel || user.student?.stage === 'left') throw new Error('This action is for students only');
   return { user, hostel };
 }
 
 export const hostelOf = (db: DB, userId: ID) => actor(db, userId).hostel;
 
-function notify(db: DB, ctx: Ctx, userIds: ID[], n: Pick<AppNotification, 'kind' | 'text' | 'params'>) {
+export function notify(db: DB, ctx: Ctx, userIds: ID[], n: Pick<AppNotification, 'kind' | 'text' | 'params'>) {
   for (const userId of userIds) db.notifications.push({ ...n, id: ctx.newId('n'), userId, at: ctx.now.toISOString(), read: false });
 }
 
-const staffOf = (db: DB, hostelId: ID, role: 'warden' | 'admin') =>
+export const staffOf = (db: DB, hostelId: ID, role: 'warden' | 'admin') =>
   db.users.filter((u) => u.assignments.some((a) => a.role === role && a.hostelIds.includes(hostelId))).map((u) => u.id);
 
 /* ---------- Presence ---------- */
+
+const MORNING = 6;
+/** The evening a moment belongs to: 1 am on Tuesday is still Monday night. */
+export const nightOf = (now: Date): Day => (now.getHours() < MORNING ? addDays(dayOf(now), -1) : dayOf(now));
+export const isNight = (hostel: Hostel, now: Date) => now >= at(nightOf(now), hostel.curfew);
 
 export function locationSetup(db: DB, userId: ID): LocationSetup {
   const under18 = db.users.find((u) => u.id === userId)?.student?.under18;
@@ -67,7 +76,7 @@ export function locationSetup(db: DB, userId: ID): LocationSetup {
 
 export const canTrack = (s: LocationSetup) => !!s.consentAt && s.guardian !== 'waiting' && s.done.includes('permission');
 
-const eventsOf = (db: DB, userId: ID) => db.presence.filter((e) => e.userId === userId).sort((a, b) => b.at.localeCompare(a.at));
+export const eventsOf = (db: DB, userId: ID) => db.presence.filter((e) => e.userId === userId).sort((a, b) => b.at.localeCompare(a.at));
 
 export function presenceOf(db: DB, userId: ID, now: Date): { status: PresenceStatus; event?: PresenceEvent } {
   const event = eventsOf(db, userId)[0];
@@ -107,7 +116,14 @@ export function finishSetupCheck(db: DB, ctx: Ctx, check: SetupCheck): 'consent'
 /** Sample only: stands in for the phone crossing a boundary, until the location trial in Phase 5. */
 export function pretendCrossing(db: DB, ctx: Ctx, zone: Zone): 'setup' | null {
   if (!canTrack(locationSetup(db, ctx.userId))) return 'setup';
-  if (eventsOf(db, ctx.userId)[0]?.status !== zone) addEvent(db, ctx, zone, 'geofence');
+  const last = eventsOf(db, ctx.userId)[0];
+  if (last?.status === zone) return null;
+  addEvent(db, ctx, zone, 'geofence');
+  // Leaving after the warden saw the student that night needs a person to check (README 6.5).
+  const { user, hostel } = actor(db, ctx.userId);
+  if (last?.source === 'warden' && last.status === 'hostel' && isNight(hostel, ctx.now) && nightOf(new Date(last.at)) === nightOf(ctx.now)) {
+    notify(db, ctx, staffOf(db, hostel.id, 'warden'), { kind: 'curfew', text: 'nightExit', params: { name: user.name, room: user.room ?? '' } });
+  }
   return null;
 }
 
@@ -121,11 +137,11 @@ export function scanGate(db: DB, ctx: Ctx, codeIsCurrent: boolean): 'off' | 'old
 
 /* ---------- Leave ---------- */
 
-const curfewOf = (db: DB, leave: Leave) => db.hostels.find((h) => h.id === leave.hostelId)?.curfew ?? '21:30';
+export const curfewOf = (db: DB, leave: Leave) => db.hostels.find((h) => h.id === leave.hostelId)?.curfew ?? '21:30';
 
 /** The moment the student should be back. */
 export const leaveEnds = (l: LeaveInput, curfew: string) => at(l.to, l.type === 'lateReturn' ? l.returnTime : curfew);
-const leaveCovers = (l: Leave, now: Date, curfew: string) => now >= at(l.from) && now <= leaveEnds(l, curfew);
+export const leaveCovers = (l: Leave, now: Date, curfew: string) => now >= at(l.from) && now <= leaveEnds(l, curfew);
 
 export type LeaveState = Leave['status'] | 'out' | 'overdue';
 
@@ -319,7 +335,7 @@ export type VoteProblem = 'closed' | 'notOnList' | 'alreadyVoted' | 'choice';
 
 export function castVote(db: DB, ctx: Ctx, pollId: ID, optionIds: ID[], random: () => number = Math.random): VoteProblem | null {
   const { hostel } = actor(db, ctx.userId);
-  const p = db.polls.find((x) => x.id === pollId && x.hostelId === hostel.id);
+  const p = db.polls.find((x) => x.id === pollId && x.hostelId === hostel.id && !x.cancelled);
   if (!p || !p.eligible.includes(ctx.userId)) return 'notOnList';
   if (!pollOpen(p, ctx.now)) return 'closed';
   const chosen = [...new Set(optionIds)];
@@ -364,7 +380,11 @@ export function toggleSupport(db: DB, ctx: Ctx, id: ID): 'notAllowed' | null {
 export type MeetingPhase = 'upcoming' | 'now' | 'past';
 export const meetingPhase = (m: Meeting, now: Date): MeetingPhase => (now > new Date(m.endsAt) ? 'past' : now >= new Date(m.startsAt) ? 'now' : 'upcoming');
 
-const myMeeting = (db: DB, ctx: Ctx, id: ID) => db.meetings.find((m) => m.id === id && m.hostelId === actor(db, ctx.userId).hostel.id);
+export const visibleMeetings = (db: DB, userId: ID) => {
+  const { hostel } = actor(db, userId);
+  return db.meetings.filter((m) => m.hostelId === hostel.id && !m.cancelled && (!m.invited || m.invited.includes(userId)));
+};
+const myMeeting = (db: DB, ctx: Ctx, id: ID) => visibleMeetings(db, ctx.userId).find((m) => m.id === id);
 
 export function answerMeeting(db: DB, ctx: Ctx, id: ID, reply: Rsvp, reason = ''): 'notAllowed' | 'reason' | null {
   const m = myMeeting(db, ctx, id);
@@ -388,7 +408,7 @@ export function attendMeeting(db: DB, ctx: Ctx, id: ID, codeIsCurrent: boolean):
 export function visibleNotices(db: DB, userId: ID): Notice[] {
   const { hostel } = actor(db, userId);
   const rank = (n: Notice) => (n.emergency ? 2 : n.pinned ? 1 : 0);
-  return db.notices.filter((n) => n.hostelId === null || n.hostelId === hostel.id).sort((a, b) => rank(b) - rank(a) || b.at.localeCompare(a.at));
+  return db.notices.filter((n) => !n.withdrawn && (n.hostelId === null || n.hostelId === hostel.id) && (!n.audience || n.audience.includes(userId))).sort((a, b) => rank(b) - rank(a) || b.at.localeCompare(a.at));
 }
 
 export function markNoticeRead(db: DB, ctx: Ctx, id: ID): null {

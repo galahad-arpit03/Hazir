@@ -29,7 +29,7 @@ export const enStudent = {
   'presence.out': 'Out',
   'presence.leave': 'On leave',
   'presence.unconfirmed': 'Unconfirmed',
-  'source.geofence': 'by your phone',
+  'source.geofence': 'by phone',
   'source.gate': 'by gate scan',
   'source.warden': 'seen by the warden',
   'source.system': 'no signal',
@@ -45,7 +45,7 @@ export const enStudent = {
 
   'status.subtitle': 'Updated automatically. You cannot change it.',
   'status.history': 'History',
-  'status.none': 'Your phone has not reported yet',
+  'status.none': 'The phone has not reported yet',
   'status.wrong': 'Is this wrong?',
   'status.wrongHint': 'Tell your warden. They can correct it and must give a reason.',
   'status.setupNeeded': 'Finish location setup',

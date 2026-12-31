@@ -28,6 +28,7 @@ export interface Context {
 /** Every role and hostel a person can switch to. Admins with several hostels also get a combined view. */
 export function contextsFor(user: User): Context[] {
   return user.assignments.flatMap((a): Context[] => {
+    if (a.role === 'student' && user.student?.stage === 'left') return [];
     if (a.role === 'platform') return [{ role: a.role, hostelId: null }];
     const each = a.hostelIds.map((hostelId) => ({ role: a.role, hostelId }));
     return a.role === 'admin' && each.length > 1 ? [{ role: a.role, hostelId: 'all' }, ...each] : each;

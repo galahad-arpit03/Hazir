@@ -23,7 +23,7 @@ export function DateField({ label, value, onChange, min }: { label: string; valu
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
 
   return (
-    <View style={{ gap: 6, flex: 1, minWidth: 140 }}>
+    <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, minWidth: 140 }}>
       <Text variant="smallStrong" color={colors.ink}>
         {label}
       </Text>

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { forRoles } from '@/components/coming-soon';
 import { LeaveBadge, useStudent } from '@/components/student';
 import { Button, Card, EmptyState, Row, Screen, Stack, Text, useFeedback } from '@/components/ui';
+import { LeaveApprovals } from '@/components/warden/leave';
 import { canCancelLeave, cancelLeave, leaveState } from '@/data/student';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
@@ -63,4 +64,4 @@ function MyLeaves() {
   );
 }
 
-export default forRoles({ student: MyLeaves });
+export default forRoles({ student: MyLeaves, warden: LeaveApprovals });

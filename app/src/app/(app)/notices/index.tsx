@@ -1,6 +1,7 @@
 import { forRoles } from '@/components/coming-soon';
 import { useStudent } from '@/components/student';
 import { Badge, Button, Card, EmptyState, Row, Screen, Stack, Text } from '@/components/ui';
+import { WardenNotices } from '@/components/warden/notices';
 import { markNoticeRead, visibleNotices } from '@/data/student';
 import { useT } from '@/i18n';
 import { useFormat } from '@/lib/format';
@@ -46,4 +47,4 @@ function Notices() {
   );
 }
 
-export default forRoles({ student: Notices });
+export default forRoles({ student: Notices, warden: WardenNotices });
